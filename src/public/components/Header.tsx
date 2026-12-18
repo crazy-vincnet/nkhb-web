@@ -59,16 +59,20 @@ const Header: React.FC = () => {
             { id: '2-2', label_ko: '방송구성', label_en: 'Program', path: '/#composition', order: 2, parent_id: '2' },
             { id: '2-3', label_ko: '기대효과', label_en: 'Impact', path: '/#effects', order: 3, parent_id: '2' },
         ]},
-        { id: '3', label_ko: '참여 안내', label_en: 'Get Involved', path: '/#guide', order: 3, parent_id: null },
-        { id: '4', label_ko: '후원하기', label_en: 'Donate', path: '/#support', order: 4, parent_id: null },
-        { id: '5', label_ko: '방송시간', label_en: 'Schedule', path: '/#schedule', order: 5, parent_id: null },
+        { id: '3', label_ko: '방송시간', label_en: 'Schedule', path: '/#schedule', order: 3, parent_id: null },
+        { id: '4', label_ko: '참여·후원', label_en: 'Get Involved', path: '#', order: 4, parent_id: null, children: [
+            { id: '4-1', label_ko: '참여 안내', label_en: 'How to Join', path: '/#guide', order: 1, parent_id: '4' },
+            { id: '4-2', label_ko: '후원하기', label_en: 'Donate', path: '/#support', order: 2, parent_id: '4' },
+        ]},
+        { id: '5', label_ko: '프로그램', label_en: 'Programs', path: '/programs', order: 5, parent_id: null },
     ];
-    // The listen page is a core feature: always show it unless the CMS menu already links it.
-    const hasListen = baseMenu.some(i => i.path === '/listen' || i.children?.some(c => c.path === '/listen'));
-    const displayMenu = hasListen ? baseMenu : [
-        ...baseMenu,
+    // Core pages: always show unless the CMS menu already links them (listen goes last).
+    const requiredItems: MenuItem[] = [
+        { id: 'programs', label_ko: '프로그램', label_en: 'Programs', path: '/programs', order: 98, parent_id: null },
         { id: 'listen', label_ko: '방송듣기', label_en: 'Listen', path: '/listen', order: 99, parent_id: null },
     ];
+    const hasPath = (path: string) => baseMenu.some(i => i.path === path || i.children?.some(c => c.path === path));
+    const displayMenu = [...baseMenu, ...requiredItems.filter(r => !hasPath(r.path))];
 
     return (
         <header>

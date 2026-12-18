@@ -18,6 +18,7 @@ const PageEditor = lazy(() => import('./pages/PageEditor'));
 const Posts = lazy(() => import('./pages/Posts'));
 const PostEditor = lazy(() => import('./pages/PostEditor'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Programs = lazy(() => import('./pages/Programs'));
 
 const PageLoader = () => (
   <div className="flex items-center justify-center h-screen text-gray-400">
@@ -68,6 +69,7 @@ function App() {
             <Route path="letters" element={<Letters />} />
             <Route path="audio" element={<Audio />} />
             <Route path="schedule" element={<Schedule />} />
+            <Route path="programs" element={<Programs />} />
             <Route path="menu" element={<Menu />} />
             <Route path="pages" element={<Pages />} />
             <Route path="posts" element={<Posts />} />

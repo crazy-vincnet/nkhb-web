@@ -9,6 +9,7 @@ import Support from '../components/Support';
 import SupportEn from '../components/SupportEn';
 import Schedule from '../components/Schedule';
 import TodayBroadcast from '../components/TodayBroadcast';
+import ProgramsSlider from '../components/ProgramsSlider';
 import { 
     AboutHero, 
     AboutIntro, 
@@ -21,6 +22,7 @@ import {
 export const HOME_SECTION_MAP: Record<string, any> = {
     hero: Hero,
     today_radio: TodayBroadcast,
+    programs: ProgramsSlider,
     background: Background,
     composition: Composition,
     effects: Effects,
@@ -33,7 +35,7 @@ export const HOME_SECTION_MAP: Record<string, any> = {
 };
 
 export const HOME_DEFAULT_LAYOUT = [
-    "hero", "today_radio", "background", "composition", "effects", "quote", "reach", "guide", "support", "schedule"
+    "hero", "today_radio", "programs", "background", "composition", "effects", "quote", "reach", "guide", "support", "schedule"
 ];
 
 export const ABOUT_SECTION_MAP: Record<string, any> = {
@@ -51,6 +53,7 @@ export const ABOUT_DEFAULT_LAYOUT = [
 
 export const SECTION_LABELS: Record<string, string> = {
     hero: '히어로 배너',
+    programs: '프로그램 슬라이드',
     background: '방송 배경',
     composition: '방송 구성',
     effects: '방송 효과',
