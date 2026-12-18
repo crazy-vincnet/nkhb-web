@@ -78,3 +78,12 @@ export const LikeButton: React.FC<LikeProps> = ({ type, id, liked, count, lang, 
         </button>
     );
 };
+
+/** Square artwork for heroes without a wide banner: blurred backdrop + poster. */
+export const HeroPoster: React.FC<{ program: Program; lang: string }> = ({ program, lang }) =>
+    program.banner_url || !program.thumbnail_url ? null : (
+        <>
+            <img className="pg-hero-blur" src={program.thumbnail_url} alt="" aria-hidden />
+            <img className="pg-hero-poster" src={program.thumbnail_url} alt={programTitle(program, lang)} />
+        </>
+    );

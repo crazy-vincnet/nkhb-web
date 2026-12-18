@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { useI18n } from '../lib/i18n';
 import { fetchPrograms, sortPrograms, programTitle, programDesc, type Program, type SortKey } from '../lib/programs';
-import { ProgramCard, Row, programHref } from '../components/programs/ProgramUI';
+import { ProgramCard, Row, programHref, HeroPoster } from '../components/programs/ProgramUI';
 import '../programs.css';
 
 const PROGRAMS_SEO = {
@@ -58,7 +58,8 @@ const Programs: React.FC = () => {
                 <div className="pg-container pg-empty">{t('등록된 프로그램이 없습니다', 'No programs yet')}</div>
             ) : (
                 <>
-                    <section className="pg-hero" style={{ backgroundImage: (featured.banner_url || featured.thumbnail_url) ? `url("${featured.banner_url || featured.thumbnail_url}")` : undefined }}>
+                    <section className={`pg-hero${featured.banner_url ? '' : ' pg-hero--poster'}`} style={{ backgroundImage: featured.banner_url ? `url("${featured.banner_url}")` : undefined }}>
+                        <HeroPoster program={featured} lang={lang} />
                         <div className="pg-hero-inner pg-container">
                             <span className="pg-meta">{[featured.category, featured.host].filter(Boolean).join(' · ')}</span>
                             <h1>{programTitle(featured, lang)}</h1>

@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useI18n } from '../lib/i18n';
 import { engage, likedIds, fetchProgramBySlug, programTitle, programDesc, type Episode, type Program } from '../lib/programs';
-import { LikeButton, Stats } from '../components/programs/ProgramUI';
+import { HeroPoster, LikeButton, Stats } from '../components/programs/ProgramUI';
 import '../programs.css';
 
 type EpState = Episode & { liked?: boolean; open?: boolean; seen?: boolean };
@@ -81,13 +81,13 @@ const ProgramDetail: React.FC = () => {
     }
 
     const title = programTitle(program, lang);
-    const banner = program.banner_url || program.thumbnail_url;
     const sorted = oldestFirst ? [...episodes].reverse() : episodes; // fetched newest first
 
     return (
         <main className="pg-page">
             <SEO slug={`programs/${program.slug}`} fallback={seo} />
-            <section className="pg-hero pg-hero--detail" style={{ backgroundImage: banner ? `url("${banner}")` : undefined }}>
+            <section className={`pg-hero pg-hero--detail${program.banner_url ? '' : ' pg-hero--poster'}`} style={{ backgroundImage: program.banner_url ? `url("${program.banner_url}")` : undefined }}>
+                <HeroPoster program={program} lang={lang} />
                 <div className="pg-hero-inner pg-container">
                     <Link to={`${base}/programs`} className="pg-back"><ArrowLeft aria-hidden /> {t('프로그램', 'Programs')}</Link>
                     <span className="pg-meta">{[program.category, program.host].filter(Boolean).join(' · ')}</span>

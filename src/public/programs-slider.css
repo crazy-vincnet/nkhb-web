@@ -6,7 +6,7 @@
 .ps-wrap { position: relative; }
 .ps-track { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; padding-bottom: 4px; }
 .ps-track::-webkit-scrollbar { display: none; }
-.ps-card { position: relative; flex: 0 0 calc((100% - 32px) / 3); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; scroll-snap-align: start; background: #1d1d1f; display: block; color: #fff; text-decoration: none; }
+.ps-card { position: relative; flex: 0 0 calc((100% - 64px) / 5); aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; scroll-snap-align: start; background: #1d1d1f; display: block; color: #fff; text-decoration: none; }
 .ps-card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
 .ps-card:hover img, .ps-card:focus-visible img { transform: scale(1.05); }
 .ps-card:focus-visible { outline: 3px solid var(--accent-color); outline-offset: 2px; }
@@ -18,6 +18,6 @@
 .ps-prev { left: -12px; }
 .ps-next { right: -12px; }
 @media (hover: hover) and (min-width: 769px) { .ps-arrow { display: block; } }
-@media (max-width: 1024px) { .ps-card { flex-basis: calc((100% - 16px) / 2); } }
-@media (max-width: 600px) { .ps-section { padding: 40px 0; } .ps-card { flex-basis: 82%; } }
+@media (max-width: 1024px) { .ps-card { flex-basis: calc((100% - 32px) / 3); } }
+@media (max-width: 600px) { .ps-section { padding: 40px 0; } .ps-card { flex-basis: 62%; } }
 @media (prefers-reduced-motion: reduce) { .ps-track { scroll-behavior: auto; } .ps-card img { transition: none; } }
