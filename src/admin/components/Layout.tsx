@@ -10,7 +10,8 @@ import {
   Search,
   Menu as MenuIcon,
   Files,
-  MessageSquare
+  MessageSquare,
+  Tv
 } from 'lucide-react';
 
 const Layout = () => {
@@ -27,6 +28,7 @@ const Layout = () => {
     { path: '/letters', icon: Mail, label: 'Letters' },
     { path: '/audio', icon: Music, label: 'Audio Tracks' },
     { path: '/schedule', icon: Calendar, label: 'Schedule' },
+    { path: '/programs', icon: Tv, label: 'Programs' },
     { path: '/menu', icon: MenuIcon, label: 'Menu' },
     { path: '/pages', icon: Files, label: 'Pages' },
     { path: '/posts', icon: MessageSquare, label: 'Posts' },
