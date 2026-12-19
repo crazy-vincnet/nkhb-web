@@ -29,6 +29,10 @@ export interface Episode {
     description_en: string;
     thumbnail_url: string | null;
     aired_at: string | null; // YYYY-MM-DD
+    audio_url: string | null;
+    content_ko: string; // HTML script, migrated from nkhb_posts
+    content_en: string;
+    source_post_id: string | null;
     is_active: boolean;
     view_count: number;
     like_count: number;
@@ -59,6 +63,26 @@ export async function fetchProgramBySlug(slug: string): Promise<{ program: Progr
         .eq('program_id', program.id).eq('is_active', true)
         .order('episode_no', { ascending: false });
     return { program, episodes: episodes ?? [] };
+}
+
+export type EpisodeHit = Pick<Episode, 'id' | 'program_id' | 'episode_no' | 'title_ko' | 'title_en' | 'aired_at'>;
+
+/** Active episodes whose title or script contains q. Spaces in q match anything. */
+export async function searchEpisodes(q: string): Promise<EpisodeHit[]> {
+    // Strip PostgREST filter syntax chars; a space becomes a wildcard so "음악 한" finds "음악 한 곡".
+    const term = q.replace(/[,()%*\\"':.]/g, ' ').trim().replace(/\s+/g, '%');
+    if (!term) return [];
+    const like = `%${term}%`;
+    const { data, error } = await supabase
+        .from('program_episodes')
+        .select('id, program_id, episode_no, title_ko, title_en, aired_at')
+        .eq('is_active', true)
+        .or(['title_ko', 'title_en', 'content_ko', 'content_en'].map(c => `${c}.ilike.${like}`).join(','))
+        .order('aired_at', { ascending: false, nullsFirst: false })
+        .order('episode_no', { ascending: false })
+        .limit(60);
+    if (error) console.error('searchEpisodes:', error);
+    return data ?? [];
 }
 
 export function sortPrograms<T extends { order?: number; created_at: string; view_count: number; like_count: number }>(

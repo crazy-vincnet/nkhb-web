@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import DOMPurify from 'dompurify';
 import { ArrowLeft } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useI18n } from '../lib/i18n';
@@ -7,10 +8,11 @@ import { engage, likedIds, fetchProgramBySlug, programTitle, programDesc, type E
 import { HeroPoster, LikeButton, Stats } from '../components/programs/ProgramUI';
 import '../programs.css';
 
-type EpState = Episode & { liked?: boolean; open?: boolean; seen?: boolean };
+type EpState = Episode & { liked?: boolean; open?: boolean; seen?: boolean; script?: boolean };
 
 const ProgramDetail: React.FC = () => {
     const { slug = '' } = useParams();
+    const target = useSearchParams()[0].get('ep'); // from search results
     const { lang } = useI18n();
     const t = (ko: string, en: string) => (lang === 'en' ? en : ko);
     const [program, setProgram] = useState<Program | null | undefined>(undefined);
@@ -47,15 +49,24 @@ const ProgramDetail: React.FC = () => {
         return () => { alive = false; };
     }, [slug]);
 
+    // Search result link: open that episode's script and scroll to it once the list renders.
+    useEffect(() => {
+        if (!target || !episodes.some(e => e.id === target)) return;
+        setEpisodes(list => list.map(e => (e.id === target ? { ...e, script: true } : e)));
+        requestAnimationFrame(() => document.getElementById(`ep-${target}`)?.scrollIntoView({ block: 'start' })); // html scroll-padding-top clears the fixed header
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [target, episodes.length]);
+
     const patchEp = (id: string, patch: Partial<EpState>) =>
         setEpisodes(list => list.map(e => (e.id === id ? { ...e, ...patch } : e)));
 
-    const toggleEp = (e: EpState) => {
-        patchEp(e.id, { open: !e.open, seen: true });
-        if (!e.seen) {
-            engage('view', 'episode', e.id).then(r => r && patchEp(e.id, { liked: r.liked, view_count: r.view_count, like_count: r.like_count }));
-        }
+    const markSeen = (e: EpState) => {
+        if (e.seen) return;
+        patchEp(e.id, { seen: true });
+        engage('view', 'episode', e.id).then(r => r && patchEp(e.id, { liked: r.liked, view_count: r.view_count, like_count: r.like_count }));
     };
+    const toggleEp = (e: EpState) => { patchEp(e.id, { open: !e.open }); markSeen(e); };
+    const toggleScript = (e: EpState) => { patchEp(e.id, { script: !e.script }); markSeen(e); };
 
     const base = lang === 'en' ? '/en' : '';
     const seo = program ? {
@@ -117,8 +128,9 @@ const ProgramDetail: React.FC = () => {
                         {sorted.map(e => {
                             const epTitle = programTitle(e, lang);
                             const thumb = e.thumbnail_url || program.thumbnail_url;
+                            const script = (lang === 'en' && e.content_en) || e.content_ko;
                             return (
-                                <li key={e.id} className="pg-ep">
+                                <li key={e.id} id={`ep-${e.id}`} className={`pg-ep${e.id === target ? ' is-target' : ''}`}>
                                     <span className="pg-ep-thumb">
                                         {thumb ? <img src={thumb} alt={epTitle} loading="lazy" /> : <span className="pg-thumb-fallback">{e.episode_no}</span>}
                                     </span>
@@ -132,6 +144,18 @@ const ProgramDetail: React.FC = () => {
                                             <button type="button" className={`pg-ep-desc${e.open ? ' is-open' : ''}`} aria-expanded={!!e.open} onClick={() => toggleEp(e)}>
                                                 {programDesc(e, lang)}
                                             </button>
+                                        )}
+                                        {e.audio_url && (
+                                            <audio className="pg-ep-audio" controls preload="none" src={e.audio_url}
+                                                onPlay={() => markSeen(e)} aria-label={`${epTitle} ${t('듣기', 'audio')}`} />
+                                        )}
+                                        {script && (
+                                            <>
+                                                <button type="button" className="pg-ep-script-toggle" aria-expanded={!!e.script} onClick={() => toggleScript(e)}>
+                                                    {e.script ? t('원고 접기', 'Hide script') : t('원고 보기', 'Show script')}
+                                                </button>
+                                                {e.script && <div className="pg-ep-script" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(script) }} />}
+                                            </>
                                         )}
                                         <div className="pg-ep-actions">
                                             <LikeButton type="episode" id={e.id} liked={!!e.liked} count={e.like_count} lang={lang}
