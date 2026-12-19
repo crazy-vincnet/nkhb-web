@@ -54,7 +54,12 @@ const Programs: React.FC = () => {
         const p = byId.get(h.program_id);
         return p && (!category || p.category === category);
     });
-    const featured = list.find(p => p.is_featured) ?? list[0];
+    // 방문마다 랜덤. 이미지 없는 프로그램은 제외(전부 없으면 전체에서)
+    const featured = useMemo(() => {
+        const pool = list.filter(p => p.banner_url || p.thumbnail_url);
+        const from = pool.length ? pool : list;
+        return from[Math.floor(Math.random() * from.length)];
+    }, [list]);
     const grid = useMemo(() => {
         // Ignore case and spaces so "음악한곡" finds "음악 한 곡".
         const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
