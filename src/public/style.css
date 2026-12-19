@@ -3388,192 +3388,136 @@ footer {
 .broadcast-schedule img { display: block; width: 100%; height: auto; }
 
 /* =========================================================
-   RADIO - vintage tabletop skin (overrides the base radio rules above)
+   RADIO - modern minimal skin (overrides the base radio rules above)
+   Matte brown body, perforated speaker, flat dial and knobs.
    ========================================================= */
 .radio {
-    --radio-wood: #6b3a1e;
-    --radio-wood-dark: #3f200e;
-    --radio-brass: #c9a24b;
-    --radio-brass-dark: #8a6a22;
-    --radio-cream: #f1e4c3;
-    --radio-line: rgba(0, 0, 0, 0.35);
-    --radio-dim: rgba(241, 228, 195, 0.7);
-    --radio-signal: #d62828;
-    position: relative;
-    margin-top: 34px;
-}
-
-/* telescopic antenna */
-.radio::before {
-    content: '';
-    position: absolute;
-    top: -30px;
-    right: 14%;
-    width: 4px;
-    height: 70px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, #8d8d8d, #e6e6e6, #8d8d8d);
-    transform: rotate(14deg);
-    transform-origin: bottom center;
+    --radio-body: #5a4332;
+    --radio-body-dark: #4a3626;
+    --radio-face: #efe9df;
+    --radio-ink: #2b211a;
+    --radio-line: rgba(255, 255, 255, 0.12);
+    --radio-dim: rgba(239, 233, 223, 0.65);
+    --radio-signal: #f26a21;
+    margin-top: 0;
 }
 
 .radio-body {
-    position: relative;
-    gap: 30px;
-    padding: 30px;
-    border-radius: 28px 28px 22px 22px;
-    background:
-        repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 7px),
-        repeating-linear-gradient(88deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 11px),
-        linear-gradient(160deg, var(--radio-wood) 0%, var(--radio-wood-dark) 100%);
-    border: 3px solid #2a1408;
-    box-shadow:
-        inset 0 2px 0 rgba(255, 255, 255, 0.18),
-        inset 0 -6px 14px rgba(0, 0, 0, 0.45),
-        0 30px 50px -18px rgba(40, 20, 8, 0.6),
-        0 10px 0 -2px #2a1408;
-    color: var(--radio-cream);
+    gap: 36px;
+    padding: 32px;
+    border-radius: 28px;
+    background: linear-gradient(180deg, var(--radio-body) 0%, var(--radio-body-dark) 100%);
+    border: none;
+    box-shadow: 0 24px 48px -16px rgba(40, 25, 15, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: var(--radio-face);
 }
 
-/* speaker: cloth grille in a brass frame */
+/* speaker: perforated dot grid, no frame */
 .radio-grille {
     max-width: none;
     width: 100%;
-    aspect-ratio: 1 / 1.05;
-    border-radius: 14px;
-    border: 5px solid var(--radio-brass);
+    aspect-ratio: 1;
+    border-radius: 18px;
+    border: none;
     background:
-        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 9px),
-        repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 6px),
-        radial-gradient(circle at 50% 40%, #b49a64, #7a6334 80%);
-    box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 0 2px var(--radio-brass-dark);
+        radial-gradient(circle, rgba(0, 0, 0, 0.55) 2px, transparent 2.5px) 0 0 / 14px 14px,
+        var(--radio-body-dark);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
 }
+.radio-grille::after { display: none; }
 
-.radio.is-playing .radio-grille::after { animation: none; }
+.radio-speaker { gap: 18px; justify-content: flex-start; }
 
 .radio-brand {
-    font-weight: 800;
-    letter-spacing: 0.3em;
-    font-size: 15px;
-    color: var(--radio-brass);
-    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+    font-weight: 700;
+    letter-spacing: 0.35em;
+    font-size: 12px;
+    color: var(--radio-dim);
+    text-shadow: none;
 }
 
-.radio-speaker { gap: 14px; justify-content: flex-start; }
-
-.radio-knobs { display: flex; gap: 22px; }
+.radio-knobs { display: flex; gap: 18px; }
 
 .radio-dialknob {
     display: block;
     position: relative;
-    width: 46px;
-    height: 46px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    background:
-        repeating-conic-gradient(rgba(0, 0, 0, 0.35) 0 4deg, transparent 4deg 15deg),
-        radial-gradient(circle at 35% 30%, #4a4a4a, #111 70%);
-    border: 2px solid var(--radio-brass-dark);
-    box-shadow: 0 5px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    background: var(--radio-face);
+    border: none;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.15);
     transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
 .radio-dialknob::after {
     content: '';
     position: absolute;
-    top: 4px;
+    top: 5px;
     left: 50%;
     width: 3px;
-    height: 12px;
+    height: 11px;
     margin-left: -1.5px;
     border-radius: 2px;
-    background: var(--radio-cream);
+    background: var(--radio-signal);
 }
 
-.radio-onair {
-    border-color: var(--radio-brass-dark);
-    background: rgba(0, 0, 0, 0.3);
-    color: var(--radio-dim);
-}
+.radio-topline { color: var(--radio-dim); }
+.radio-onair { border-color: var(--radio-line); background: transparent; color: var(--radio-dim); }
+.radio.is-playing .radio-onair { color: var(--radio-face); background: transparent; border-color: var(--radio-signal); }
+.radio.is-playing .radio-onair i { background: var(--radio-signal); box-shadow: none; animation: none; }
+.radio-freq { color: var(--radio-face); }
 
-.radio.is-playing .radio-onair {
-    color: var(--radio-cream);
-    background: rgba(214, 40, 40, 0.25);
-    border-color: var(--radio-signal);
-}
-
-/* tuning dial: aged cream dial plate in a brass bezel */
+/* tuning dial: flat off-white strip */
 .radio-dial {
-    height: 76px;
+    height: 64px;
     border-radius: 12px;
-    border: 4px solid var(--radio-brass);
-    background: linear-gradient(180deg, #efe2bd 0%, #e2d0a0 100%);
-    box-shadow: inset 0 3px 8px rgba(60, 35, 10, 0.5), 0 0 0 2px var(--radio-brass-dark);
+    border: none;
+    background: var(--radio-face);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
 }
-
-.radio-scale span { color: #3a2208; font-weight: 700; }
-
+.radio-scale span { color: var(--radio-ink); font-weight: 600; }
 .radio-ticks {
     background:
-        linear-gradient(90deg, rgba(58, 34, 8, 0.85) 1px, transparent 1px) left bottom / calc((100% - 1px) / 6) 18px repeat-x,
-        linear-gradient(90deg, rgba(58, 34, 8, 0.5) 1px, transparent 1px) left bottom / calc((100% - 1px) / 30) 8px repeat-x;
+        linear-gradient(90deg, rgba(43, 33, 26, 0.8) 1px, transparent 1px) left bottom / calc((100% - 1px) / 6) 18px repeat-x,
+        linear-gradient(90deg, rgba(43, 33, 26, 0.35) 1px, transparent 1px) left bottom / calc((100% - 1px) / 30) 8px repeat-x;
 }
+.radio-needle { top: 6px; bottom: 6px; width: 2px; background: var(--radio-signal); box-shadow: none; }
 
-.radio-needle {
-    top: 4px;
-    bottom: 4px;
-    background: var(--radio-signal);
-    box-shadow: 1px 0 1px rgba(0, 0, 0, 0.35);
-}
-
-.radio-freq { color: var(--radio-cream); }
-
-/* program readout: engraved dark plate */
-.radio-display {
-    padding: 14px 18px;
-    border-radius: 10px;
-    background: #2b1a0e;
-    border: 2px solid var(--radio-brass-dark);
-    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.6);
-}
-
-.radio-channel, .radio-time { color: var(--radio-brass); }
-.radio-title { color: var(--radio-cream); font-size: 22px; }
+/* program readout: plain text on the body, no box */
+.radio-display { padding: 0; background: none; border: none; box-shadow: none; }
+.radio-channel, .radio-time { color: var(--radio-dim); }
+.radio-title { color: var(--radio-face); font-size: 24px; }
 
 .radio-seek,
 .radio-volume input {
-    background: linear-gradient(90deg, var(--radio-brass) var(--p, 0%), rgba(0, 0, 0, 0.45) var(--p, 0%));
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+    background: linear-gradient(90deg, var(--radio-face) var(--p, 0%), rgba(255, 255, 255, 0.2) var(--p, 0%));
+    box-shadow: none;
 }
-
 .radio-seek::-webkit-slider-thumb,
-.radio-volume input::-webkit-slider-thumb { background: var(--radio-cream); border: 2px solid var(--radio-brass-dark); }
+.radio-volume input::-webkit-slider-thumb { background: var(--radio-face); border: none; }
 .radio-seek::-moz-range-thumb,
-.radio-volume input::-moz-range-thumb { background: var(--radio-cream); border: 2px solid var(--radio-brass-dark); }
+.radio-volume input::-moz-range-thumb { background: var(--radio-face); border: none; }
 
-/* big play button = ivory bakelite knob with brass ring */
+/* play button: flat orange disc */
 .radio-knob {
-    width: 72px;
-    height: 72px;
-    background: radial-gradient(circle at 35% 30%, #fff7e0, var(--radio-cream) 60%, #cdb98a);
-    color: #3a2208;
-    border: 4px solid var(--radio-brass);
-    box-shadow: 0 8px 14px rgba(0, 0, 0, 0.55), inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+    width: 68px;
+    height: 68px;
+    background: var(--radio-signal);
+    color: #fff;
+    border: none;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
 }
-.radio-knob:active { transform: scale(0.96); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.55); }
-.radio-knob:focus-visible, .radio-seek:focus-visible, .radio-volume input:focus-visible { outline-color: var(--radio-brass); }
+.radio-knob:active { transform: scale(0.96); }
+.radio-knob:focus-visible, .radio-seek:focus-visible, .radio-volume input:focus-visible { outline-color: var(--radio-face); }
 
 @media (max-width: 768px) {
-    .radio::before { right: 10%; }
     .radio-body { padding: 20px; gap: 18px; }
     .radio-speaker { flex-direction: row; align-items: center; justify-content: space-between; }
-    .radio-grille { width: 64px; aspect-ratio: 1; flex-shrink: 0; border-width: 3px; }
-    .radio-dialknob { width: 38px; height: 38px; }
-    .radio-title { font-size: 18px; }
+    .radio-grille { width: 64px; flex-shrink: 0; border-radius: 12px; }
+    .radio-dialknob { width: 36px; height: 36px; }
+    .radio-title { font-size: 19px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .radio-dialknob { transition: none; }
 }
-
-/* indicator lamp: plain red lamp, no halo or blinking */
-.radio.is-playing .radio-onair i { box-shadow: none; animation: none; }
