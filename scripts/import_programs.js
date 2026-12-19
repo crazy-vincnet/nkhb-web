@@ -1,5 +1,5 @@
 // Real NKHB programs (artwork in public/images/programs/). Text is transcribed from the artwork;
-// edit details later in the admin. Upserts on slug, so re-running is safe and keeps view/like counts.
+// edit details later in the admin. Only inserts missing slugs, so re-running never overwrites admin edits.
 //   node scripts/import_programs.js
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
@@ -12,11 +12,8 @@ const db = createClient(url, key, { auth: { persistSession: false } });
 // [slug, title_ko, title_en, host, description_ko]
 const PROGRAMS = [
     ['amazing-south-korea', '놀라운 남조선 이야기', '', '', ''],
-    ['amazing-south-korea-2', '놀라운 남조선 이야기 2', 'Amazing South Korea Series', '', '북녘에 전하는, 오늘의 대한민국 이야기'],
     ['one-korea', '통일이야기', 'One Korea Series', '', '남과 북이 하나 되는 그날까지'],
-    ['one-korea-2', '통일이야기 시리즈 2', 'One Korea Series', '', '분단을 넘어, 하나 된 코리아를 꿈꾸는 이야기'],
     ['freedom-series', '자유시리즈', 'Freedom Series', '', '생각의 자유 · 표현의 자유 · 종교의 자유 · 정보의 자유'],
-    ['freedom-stories-2', '자유이야기 시리즈 2', 'Freedom Stories', '', '자유를 향한 이야기, 그리고 더 나은 내일을 위한 희망.\n자유를 말하고, 희망을 나누는 시간'],
     ['dreaming-of-reunified-korea', '통일 대한민국을 꿈꾸며', 'Dreaming of a Reunified Korea', '케네스 배',
         '시사평론 프로그램.\n왜 통일을 해야 하는가? 통일된 한반도는 어떤 모습일까? 2500만 북한 주민에게는 어떤 변화가 올까?'],
     ['kenneth-bae-song-story', '케네스 배의 노래이야기', "Kenneth Bae's Song Story", '케네스 배', ''],
@@ -41,6 +38,6 @@ const rows = PROGRAMS.map(([slug, title_ko, title_en, host, description_ko], i) 
     thumbnail_url: `/images/programs/${slug}.jpg`,
     order: i,
 }));
-const { error } = await db.from('programs').upsert(rows, { onConflict: 'slug' });
+const { error } = await db.from('programs').upsert(rows, { onConflict: 'slug', ignoreDuplicates: true });
 if (error) { console.error(error.message); process.exit(1); }
 console.log(`imported ${rows.length} programs`);
