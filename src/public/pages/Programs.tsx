@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { useI18n } from '../lib/i18n';
-import { fetchPrograms, sortPrograms, programTitle, programDesc, type Program, type SortKey } from '../lib/programs';
-import { ProgramCard, Row, programHref, HeroPoster } from '../components/programs/ProgramUI';
+import { fetchPrograms, searchEpisodes, sortPrograms, programTitle, programDesc, type EpisodeHit, type Program, type SortKey } from '../lib/programs';
+import { ProgramCard, programHref, HeroPoster } from '../components/programs/ProgramUI';
 import '../programs.css';
 
 const PROGRAMS_SEO = {
@@ -21,9 +21,19 @@ const Programs: React.FC = () => {
     const [programs, setPrograms] = useState<Program[] | null>(null);
     const [params, setParams] = useSearchParams();
     const category = params.get('category') ?? '';
+    const q = params.get('q') ?? '';
     const sort = (SORTS.includes(params.get('sort') as SortKey) ? params.get('sort') : 'order') as SortKey;
 
     useEffect(() => { fetchPrograms().then(setPrograms); }, []);
+
+    // Episode search runs server-side (scripts are too big to ship to the client); debounced per keystroke.
+    const [hits, setHits] = useState<EpisodeHit[] | null>(null);
+    useEffect(() => {
+        if (!q.trim()) { setHits(null); return; }
+        let alive = true;
+        const id = setTimeout(() => searchEpisodes(q).then(r => alive && setHits(r)), 250);
+        return () => { alive = false; clearTimeout(id); };
+    }, [q]);
 
     const setParam = (key: string, value: string, def: string) => {
         const next = new URLSearchParams(params);
@@ -38,12 +48,22 @@ const Programs: React.FC = () => {
 
     const list = useMemo(() => programs ?? [], [programs]);
     const categories = useMemo(() => [...new Set(list.map(p => p.category).filter(Boolean))], [list]);
+    const byId = useMemo(() => new Map(list.map(p => [p.id, p])), [list]);
+    // Only episodes of visible programs (inactive programs are not in `list`), respecting the category chip.
+    const epHits = (hits ?? []).filter(h => {
+        const p = byId.get(h.program_id);
+        return p && (!category || p.category === category);
+    });
     const featured = list.find(p => p.is_featured) ?? list[0];
-    const filtered = category || sort !== 'order';
-    const grid = useMemo(
-        () => sortPrograms(category ? list.filter(p => p.category === category) : list, sort),
-        [list, category, sort],
-    );
+    const grid = useMemo(() => {
+        // Ignore case and spaces so "음악한곡" finds "음악 한 곡".
+        const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
+        const needle = norm(q);
+        return sortPrograms(list.filter(p =>
+            (!category || p.category === category) &&
+            (!needle || norm([p.title_ko, p.title_en, p.description_ko, p.description_en, p.host, p.category].join(' ')).includes(needle)),
+        ), sort);
+    }, [list, category, sort, q]);
 
     return (
         <main className="pg-page">
@@ -78,34 +98,57 @@ const Programs: React.FC = () => {
                                     </button>
                                 ))}
                             </div>
-                            <label className="pg-sort">
-                                <span className="pg-sr">{t('정렬', 'Sort')}</span>
-                                <select value={sort} onChange={e => setParam('sort', e.target.value, 'order')}>
-                                    {SORTS.map(s => <option key={s} value={s}>{sortLabel[s]}</option>)}
-                                </select>
-                            </label>
+                            <div className="pg-tools">
+                                <label className="pg-search">
+                                    <span className="pg-sr">{t('프로그램·회차 검색', 'Search programs & episodes')}</span>
+                                    <input type="search" value={q} placeholder={t('프로그램·회차 검색', 'Search programs & episodes')}
+                                        onChange={e => setParam('q', e.target.value, '')} />
+                                </label>
+                                <label className="pg-sort">
+                                    <span className="pg-sr">{t('정렬', 'Sort')}</span>
+                                    <select value={sort} onChange={e => setParam('sort', e.target.value, 'order')}>
+                                        {SORTS.map(s => <option key={s} value={s}>{sortLabel[s]}</option>)}
+                                    </select>
+                                </label>
+                            </div>
                         </div>
 
-                        {filtered ? (
-                            grid.length ? (
-                                <div className="pg-grid">
-                                    {grid.map((p, i) => <ProgramCard key={p.id} p={p} lang={lang} rank={sort === 'views' || sort === 'likes' ? i + 1 : undefined} />)}
-                                </div>
-                            ) : <div className="pg-empty">{t('등록된 프로그램이 없습니다', 'No programs yet')}</div>
-                        ) : (
-                            <>
-                                <Row title={t('인기 TOP 10', 'Top 10')}>
-                                    {sortPrograms(list, 'views').slice(0, 10).map((p, i) => <ProgramCard key={p.id} p={p} lang={lang} rank={i + 1} />)}
-                                </Row>
-                                <Row title={t('좋아요 많은 프로그램', 'Most Liked')}>
-                                    {sortPrograms(list, 'likes').slice(0, 10).map(p => <ProgramCard key={p.id} p={p} lang={lang} />)}
-                                </Row>
-                                {categories.map(c => (
-                                    <Row key={c} title={c}>
-                                        {list.filter(p => p.category === c).map(p => <ProgramCard key={p.id} p={p} lang={lang} />)}
-                                    </Row>
-                                ))}
-                            </>
+                        {q && <h2 className="pg-result-title">{t('프로그램', 'Programs')} <span>{grid.length}</span></h2>}
+                        {grid.length ? (
+                            <div className="pg-grid">
+                                {grid.map((p, i) => <ProgramCard key={p.id} p={p} lang={lang} rank={sort === 'views' || sort === 'likes' ? i + 1 : undefined} />)}
+                            </div>
+                        ) : <div className="pg-empty">{q ? t(`'${q}' 프로그램 검색 결과가 없습니다`, `No programs match '${q}'`) : t('등록된 프로그램이 없습니다', 'No programs yet')}</div>}
+
+                        {q && (
+                            <section aria-live="polite">
+                                <h2 className="pg-result-title">{t('회차', 'Episodes')} <span>{hits === null ? '…' : epHits.length}</span></h2>
+                                {hits === null ? (
+                                    <div className="pg-skel pg-skel--line" />
+                                ) : epHits.length ? (
+                                    <ul className="pg-hit-list">
+                                        {epHits.map(h => {
+                                            const p = byId.get(h.program_id)!;
+                                            return (
+                                                <li key={h.id}>
+                                                    <Link to={`${programHref(lang, p.slug)}?ep=${h.id}`} className="pg-hit">
+                                                        <span className="pg-hit-thumb">
+                                                            {p.thumbnail_url ? <img src={p.thumbnail_url} alt="" loading="lazy" /> : <span className="pg-thumb-fallback">{h.episode_no}</span>}
+                                                        </span>
+                                                        <span className="pg-hit-body">
+                                                            <span className="pg-hit-meta">
+                                                                {programTitle(p, lang)} · <b>{lang === 'en' ? `Ep. ${h.episode_no}` : `${h.episode_no}회`}</b>
+                                                                {h.aired_at && <> · <time dateTime={h.aired_at}>{h.aired_at.replace(/-/g, '.')}</time></>}
+                                                            </span>
+                                                            <span className="pg-hit-title">{programTitle(h, lang)}</span>
+                                                        </span>
+                                                    </Link>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                ) : <div className="pg-empty">{t(`'${q}' 회차 검색 결과가 없습니다`, `No episodes match '${q}'`)}</div>}
+                            </section>
                         )}
                     </div>
                 </>

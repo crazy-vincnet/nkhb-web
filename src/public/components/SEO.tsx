@@ -30,7 +30,7 @@ const SEO: React.FC<SEOProps> = ({ slug, fallback }) => {
     const fetchSEO = async () => {
       // Fetch SEO and Site Settings in parallel
       const [seoRes, siteRes] = await Promise.all([
-        supabase.from('seo_settings').select('*').eq('page_slug', slug).single(),
+        supabase.from('seo_settings').select('*').eq('page_slug', slug).maybeSingle(),
         supabase.from('sites_settings').select('*')
       ]);
 
@@ -52,7 +52,7 @@ const SEO: React.FC<SEOProps> = ({ slug, fallback }) => {
           .from('pages')
           .select('title_ko, title_en, content_ko, content_en')
           .eq('slug', slug)
-          .single();
+          .maybeSingle();
 
         if (!pageError && pageData) {
           setData({
