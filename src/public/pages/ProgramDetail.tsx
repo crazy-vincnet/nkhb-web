@@ -4,8 +4,8 @@ import DOMPurify from 'dompurify';
 import { ArrowLeft } from 'lucide-react';
 import SEO from '../components/SEO';
 import { useI18n } from '../lib/i18n';
-import { engage, likedIds, fetchProgramBySlug, programTitle, programDesc, type Episode, type Program } from '../lib/programs';
-import { HeroPoster, LikeButton, Stats } from '../components/programs/ProgramUI';
+import { engage, likedIds, fetchProgramBySlug, programTitle, programDesc, programThumb, isEnded, endedLabel, recordPlay, type Episode, type Program } from '../lib/programs';
+import { LikeButton, Stats } from '../components/programs/ProgramUI';
 import '../programs.css';
 
 type EpState = Episode & { liked?: boolean; open?: boolean; seen?: boolean; script?: boolean };
@@ -74,7 +74,7 @@ const ProgramDetail: React.FC = () => {
         title_en: `${program.title_en || program.title_ko} | NKHB`,
         description_ko: program.description_ko.slice(0, 150),
         description_en: (program.description_en || program.description_ko).slice(0, 150),
-        og_image_url: program.banner_url || program.thumbnail_url || undefined,
+        og_image_url: program.banner_url || programThumb(program, lang) || undefined,
     } : undefined;
 
     if (program === undefined) {
@@ -92,22 +92,27 @@ const ProgramDetail: React.FC = () => {
     }
 
     const title = programTitle(program, lang);
+    // Square artwork sits left of the title; a wide banner (if any) stays as the backdrop instead.
+    const poster = program.banner_url ? null : programThumb(program, lang);
     const sorted = oldestFirst ? [...episodes].reverse() : episodes; // fetched newest first
 
     return (
         <main className="pg-page">
             <SEO slug={`programs/${program.slug}`} fallback={seo} />
-            <section className={`pg-hero pg-hero--detail${program.banner_url ? '' : ' pg-hero--poster'}`} style={{ backgroundImage: program.banner_url ? `url("${program.banner_url}")` : undefined }}>
-                <HeroPoster program={program} lang={lang} />
-                <div className="pg-hero-inner pg-container">
+            <section className="pg-hero pg-hero--split" style={{ backgroundImage: program.banner_url ? `url("${program.banner_url}")` : undefined }}>
+                {poster && <img className="pg-hero-blur" src={poster} alt="" aria-hidden />}
+                <div className="pg-hero-inner pg-container pg-split">
+                    {poster && <img className="pg-split-poster" src={poster} alt={title} />}
+                    <div className="pg-split-text">
                     <Link to={`${base}/programs`} className="pg-back"><ArrowLeft aria-hidden /> {t('프로그램', 'Programs')}</Link>
-                    <span className="pg-meta">{[program.category, program.host].filter(Boolean).join(' · ')}</span>
+                    <span className="pg-meta">{[program.category, program.host, isEnded(program) && endedLabel(program, lang)].filter(Boolean).join(' · ')}</span>
                     <h1>{title}</h1>
                     <p className="pg-detail-desc">{programDesc(program, lang)}</p>
                     <div className="pg-detail-actions">
                         <LikeButton type="program" id={program.id} liked={liked} count={program.like_count} lang={lang}
                             onChange={(l, c) => { setLiked(l); setProgram(p => p && { ...p, like_count: c }); }} />
                         <Stats views={program.view_count} />
+                    </div>
                     </div>
                 </div>
             </section>
@@ -127,13 +132,13 @@ const ProgramDetail: React.FC = () => {
                     <ul className="pg-ep-list">
                         {sorted.map(e => {
                             const epTitle = programTitle(e, lang);
-                            const thumb = e.thumbnail_url || program.thumbnail_url;
                             const script = (lang === 'en' && e.content_en) || e.content_ko;
                             return (
-                                <li key={e.id} id={`ep-${e.id}`} className={`pg-ep${e.id === target ? ' is-target' : ''}`}>
-                                    <span className="pg-ep-thumb">
-                                        {thumb ? <img src={thumb} alt={epTitle} loading="lazy" /> : <span className="pg-thumb-fallback">{e.episode_no}</span>}
-                                    </span>
+                                <li key={e.id} id={`ep-${e.id}`} className={`pg-ep${e.thumbnail_url ? '' : ' pg-ep--text'}${e.id === target ? ' is-target' : ''}`}>
+                                    {/* Only an episode's own image; repeating the program artwork on every row is noise. */}
+                                    {e.thumbnail_url && (
+                                        <span className="pg-ep-thumb"><img src={e.thumbnail_url} alt={epTitle} loading="lazy" /></span>
+                                    )}
                                     <div className="pg-ep-body">
                                         <div className="pg-ep-top">
                                             <span className="pg-ep-no">{lang === 'en' ? `Ep. ${e.episode_no}` : `${e.episode_no}회`}</span>
@@ -147,7 +152,7 @@ const ProgramDetail: React.FC = () => {
                                         )}
                                         {e.audio_url && (
                                             <audio className="pg-ep-audio" controls preload="none" src={e.audio_url}
-                                                onPlay={() => markSeen(e)} aria-label={`${epTitle} ${t('듣기', 'audio')}`} />
+                                                onPlay={() => { markSeen(e); recordPlay('episode', e.id); }} aria-label={`${epTitle} ${t('듣기', 'audio')}`} />
                                         )}
                                         {script && (
                                             <>

@@ -17,6 +17,7 @@ import {
   Clock,
   Globe,
   Radio,
+  Headphones,
   Image as ImageIcon
 } from 'lucide-react';
 
@@ -26,6 +27,7 @@ interface AudioTrack {
   title_en: string;
   url: string;
   schedule_url: string | null;
+  play_count?: number;
   is_active: boolean;
   publish_at: string;
   created_at: string;
@@ -337,6 +339,9 @@ const Audio = () => {
                 </span>
                 <span className="flex items-center gap-1 text-[10px] text-gray-400 font-bold uppercase tracking-widest" title="공개 시각">
                   <Clock className="w-3 h-3" /> {new Date(track.publish_at).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })}
+                </span>
+                <span className="flex items-center gap-1 text-[10px] text-gray-400 font-bold uppercase tracking-widest" title="재생 수 (IP당 하루 1회)">
+                  <Headphones className="w-3 h-3" /> {track.play_count ?? 0}
                 </span>
               </div>
               <h3 className="text-xl font-black text-gray-900 dark:text-white truncate">{track.title_ko}</h3>

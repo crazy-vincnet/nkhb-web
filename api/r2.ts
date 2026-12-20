@@ -51,13 +51,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     region: 'auto',
   });
   const bucketUrl = `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}`;
-  const { action, prefix, ext, contentType, url } = req.body || {};
+  const { action, prefix, ext, contentType, url, name } = req.body || {};
 
   try {
     if (action === 'sign') {
       if (!ALLOWED_PREFIXES.includes(prefix)) return res.status(400).json({ error: 'Invalid prefix' });
       const safeExt = typeof ext === 'string' && /^[a-z0-9]{1,8}$/i.test(ext) ? ext.toLowerCase() : 'bin';
-      const key = `${prefix}${crypto.randomUUID()}.${safeExt}`;
+      // Keep the original file name when asked: <prefix><short id>/<name>. The id folder keeps
+      // same-named uploads apart. Path separators / control chars are stripped; the key is URL-encoded.
+      const safeName = typeof name === 'string'
+        ? name.normalize('NFC').replace(/[\\/\x00-\x1f\x7f]/g, '').replace(/^\.+/, '').trim().slice(0, 150)
+        : '';
+      const key = safeName
+        ? `${prefix}${crypto.randomUUID().slice(0, 8)}/${encodeURIComponent(safeName)}`
+        : `${prefix}${crypto.randomUUID()}.${safeExt}`;
       const putUrl = new URL(`${bucketUrl}/${key}`);
       putUrl.searchParams.set('X-Amz-Expires', '600');
       const signed = await r2.sign(

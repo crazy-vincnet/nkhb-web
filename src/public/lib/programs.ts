@@ -10,7 +10,9 @@ export interface Program {
     category: string;
     host: string;
     thumbnail_url: string | null;
+    thumbnail_url_en: string | null;
     banner_url: string | null;
+    ended_at: string | null;
     is_featured: boolean;
     is_active: boolean;
     order: number;
@@ -36,6 +38,7 @@ export interface Episode {
     is_active: boolean;
     view_count: number;
     like_count: number;
+    play_count: number;
     created_at: string;
 }
 
@@ -97,6 +100,9 @@ export function sortPrograms<T extends { order?: number; created_at: string; vie
     return [...list].sort(by[key]);
 }
 
+// English artwork on /en when uploaded, else the Korean one
+export const programThumb = (p: { thumbnail_url: string | null; thumbnail_url_en?: string | null }, lang: string) =>
+    (lang === 'en' && p.thumbnail_url_en) || p.thumbnail_url;
 export const programTitle = (p: { title_ko: string; title_en: string }, lang: string) =>
     (lang === 'en' && p.title_en) || p.title_ko;
 export const programDesc = (p: { description_ko: string; description_en: string }, lang: string) =>
@@ -135,4 +141,23 @@ export async function likedIds(type: 'program' | 'episode', ids: string[]): Prom
     } catch {
         return [];
     }
+}
+
+// Ended once ended_at has passed (a future date schedules the end).
+export const isEnded = (p: { ended_at?: string | null }) =>
+    !!p.ended_at && p.ended_at <= new Date().toISOString().slice(0, 10);
+export const endedLabel = (p: { ended_at?: string | null }, lang: string) =>
+    `${lang === 'en' ? 'Ended' : '종영'} · ${p.ended_at!.slice(0, 7).replace('-', '.')}`;
+
+// Plays are sent once per target per page load; the server counts one per IP per day.
+const played = new Set<string>();
+export function recordPlay(type: 'episode' | 'track', id: string) {
+    if (played.has(id)) return;
+    played.add(id);
+    fetch('/api/engage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ action: 'play', type, id }),
+    }).catch(() => { /* best effort */ });
 }

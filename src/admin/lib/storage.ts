@@ -24,11 +24,11 @@ async function callR2<T>(body: Record<string, unknown>): Promise<T> {
     return data as T;
 }
 
-/** Uploads a file and returns its public URL. */
-export async function uploadFile(prefix: StoragePrefix, file: Blob, ext: string): Promise<string> {
+/** Uploads a file and returns its public URL. Pass `name` to keep that file name (stored as <prefix><id>/<name>). */
+export async function uploadFile(prefix: StoragePrefix, file: Blob, ext: string, name?: string): Promise<string> {
     const contentType = file.type || 'application/octet-stream';
     const { uploadUrl, publicUrl } = await callR2<{ uploadUrl: string; publicUrl: string }>({
-        action: 'sign', prefix, ext, contentType,
+        action: 'sign', prefix, ext, contentType, name,
     });
     const put = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': contentType }, body: file });
     if (!put.ok) throw new Error(`업로드 실패: ${put.status}`);

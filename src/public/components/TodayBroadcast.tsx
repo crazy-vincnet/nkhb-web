@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Play, Pause, Volume2 } from 'lucide-react';
+import { Play, Pause, Volume2, CalendarDays, X } from 'lucide-react';
 import { useI18n } from '../lib/i18n';
 import { supabase } from '../lib/supabase';
+import { recordPlay } from '../lib/programs';
 
 export interface AudioTrack {
     publish_at?: string;
@@ -56,6 +57,7 @@ export const RadioPlayer: React.FC<{ selected?: AudioTrack; showSchedule?: boole
     const [duration, setDuration] = useState(0);
     const [volume, setVolume] = useState(1);
     const audioRef = useRef<HTMLAudioElement>(null);
+    const scheduleRef = useRef<HTMLDialogElement>(null);
 
     useEffect(() => {
         Promise.all([
@@ -171,12 +173,25 @@ export const RadioPlayer: React.FC<{ selected?: AudioTrack; showSchedule?: boole
                 src={track?.url}
                 autoPlay={!!selected}
                 preload="metadata"
-                onPlay={() => setIsPlaying(true)}
+                onPlay={() => { setIsPlaying(true); if (track?.id) recordPlay('track', track.id); }}
                 onPause={() => setIsPlaying(false)}
                 onTimeUpdate={e => setTime(e.currentTarget.currentTime)}
                 onLoadedMetadata={e => setDuration(e.currentTarget.duration)}
             />
         </section>
+        {!showSchedule && track?.schedule_url && (
+            <div className="radio-schedule-link">
+                <button type="button" className="btn-hero btn-schedule" onClick={() => scheduleRef.current?.showModal()}>
+                    <CalendarDays size={18} aria-hidden="true" /> {t('방송편성표 보기', 'View program schedule')}
+                </button>
+                {/* Native dialog: Esc closes it, focus is trapped; a click on the backdrop closes it too. */}
+                <dialog ref={scheduleRef} className="schedule-dialog" aria-label={t('방송 편성표', 'Program schedule')}
+                    onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+                    <button type="button" className="schedule-dialog-close" onClick={() => scheduleRef.current?.close()} aria-label={t('닫기', 'Close')}><X size={22} /></button>
+                    <img src={track.schedule_url} alt={t('방송 편성표', 'Broadcast program schedule')} loading="lazy" />
+                </dialog>
+            </div>
+        )}
         {showSchedule && track?.schedule_url && (
             <section className="broadcast-schedule">
                 <h2>{t('편성표', 'Program Schedule')}</h2>
