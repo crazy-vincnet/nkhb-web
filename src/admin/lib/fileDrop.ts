@@ -55,14 +55,15 @@ function onDrop(e: DragEvent) {
     e.preventDefault();
     setActive(null);
     const hit = findInput(e.target);
-    const file = e.dataTransfer?.files[0];
-    if (!hit || !file) return;
-    if (!accepts(hit.input, file)) {
-        alert(`이 칸에는 올릴 수 없는 파일 형식입니다: ${file.name}`);
-        return;
-    }
+    const dropped = Array.from(e.dataTransfer?.files ?? []);
+    if (!hit || !dropped.length) return;
+    // A `multiple` input takes every matching file; a single input takes the first one.
+    const files = (hit.input.multiple ? dropped : dropped.slice(0, 1)).filter(f => accepts(hit.input, f));
+    const rejected = (hit.input.multiple ? dropped : dropped.slice(0, 1)).filter(f => !files.includes(f));
+    if (rejected.length) alert(`이 칸에는 올릴 수 없는 파일 형식입니다: ${rejected.map(f => f.name).join(', ')}`);
+    if (!files.length) return;
     const dt = new DataTransfer();
-    dt.items.add(file);
+    files.forEach(f => dt.items.add(f));
     hit.input.files = dt.files;
     hit.input.dispatchEvent(new Event('change', { bubbles: true }));
 }
