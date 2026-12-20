@@ -6,6 +6,7 @@ import { optimizeImage } from '../lib/imageOptimizer';
 import { translateText } from '../lib/translation';
 import { fitAudioForUpload } from '../lib/audioCompressor';
 import TiptapEditor from '../components/TiptapEditor';
+import { parseEpisodeName } from '../lib/episodeName';
 import { Plus, Trash2, Pencil, Star, Eye, Heart, Headphones, GripVertical, Loader2, X, Languages, ImagePlus, ArrowLeft } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -22,6 +23,7 @@ const btnPrimary = 'bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-black t
 const btnGhost = 'px-4 py-2 rounded-lg border dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-700';
 
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const today = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD, local time
 
 const errMsg = (e: { code?: string; message: string }) =>
   e.code === '23505' ? '이미 사용 중인 값입니다 (슬러그 또는 회차 번호 중복).' : e.message;
@@ -212,13 +214,13 @@ const ProgramForm = ({ program, categories, nextOrder, onClose, onSaved }: {
 };
 
 // ---------- Episodes ----------
-const EpisodeForm = ({ programId, episode, nextNo, onClose, onSaved }: {
-  programId: string; episode: Episode | null; nextNo: number; onClose: () => void; onSaved: () => void;
+const EpisodeForm = ({ programId, programTitle, episode, nextNo, onClose, onSaved }: {
+  programId: string; programTitle: string; episode: Episode | null; nextNo: number; onClose: () => void; onSaved: () => void;
 }) => {
   const [f, setF] = useState({
     episode_no: episode?.episode_no ?? nextNo, title_ko: episode?.title_ko ?? '', title_en: episode?.title_en ?? '',
     description_ko: episode?.description_ko ?? '', description_en: episode?.description_en ?? '',
-    aired_at: episode?.aired_at ?? '', is_active: episode?.is_active ?? true,
+    aired_at: episode ? (episode.aired_at ?? '') : today(), is_active: episode?.is_active ?? true,
     content_ko: episode?.content_ko ?? '', content_en: episode?.content_en ?? '',
   });
   const [thumb, setThumb] = useState<string | null>(episode?.thumbnail_url ?? null);
@@ -229,6 +231,17 @@ const EpisodeForm = ({ programId, episode, nextNo, onClose, onSaved }: {
   const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const set = (p: Partial<typeof f>) => setF(prev => ({ ...prev, ...p }));
+  // New episode: fill the number / title from the file name unless they were already typed.
+  const pickAudio = (file: File) => {
+    setAudioFile(file);
+    if (episode) return;
+    const g = parseEpisodeName(file.name, programTitle);
+    setF(prev => ({
+      ...prev,
+      ...(g.no && prev.episode_no === nextNo ? { episode_no: g.no } : {}),
+      ...(prev.title_ko.trim() ? {} : { title_ko: g.title }),
+    }));
+  };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -300,7 +313,7 @@ const EpisodeForm = ({ programId, episode, nextNo, onClose, onSaved }: {
           <div className="flex items-center gap-3 flex-wrap">
             <label className={`${btnGhost} cursor-pointer`}>
               파일 선택
-              <input type="file" accept="audio/*" className="hidden" onChange={e => { const x = e.target.files?.[0]; if (x) setAudioFile(x); e.target.value = ''; }} />
+              <input type="file" accept="audio/*" className="hidden" onChange={e => { const x = e.target.files?.[0]; if (x) pickAudio(x); e.target.value = ''; }} />
             </label>
             <span className="text-xs text-gray-500 truncate max-w-[16rem]">
               {audioFile ? audioFile.name : audio ? <FileName url={audio} /> : '없음 · 파일을 끌어놓아도 됩니다 (50MB 초과 시 자동 압축)'}
@@ -338,6 +351,101 @@ const EpisodeForm = ({ programId, episode, nextNo, onClose, onSaved }: {
         </div>
       </form>
     </Modal>
+  );
+};
+
+// ---------- Bulk upload: one episode per audio file ----------
+type BulkRow = { key: string; file: File; episode_no: number; title_ko: string; aired_at: string; state: 'ready' | 'busy' | 'error'; error?: string };
+
+const BulkEpisodeUpload = ({ program, taken, onDone }: { program: Program; taken: number[]; onDone: () => void }) => {
+  const [rows, setRows] = useState<BulkRow[]>([]);
+  const [running, setRunning] = useState(false);
+  const patch = (key: string, p: Partial<BulkRow>) => setRows(rs => rs.map(r => (r.key === key ? { ...r, ...p } : r)));
+
+  const add = (files: File[]) => setRows(prev => {
+    const used = new Set([...taken, ...prev.map(r => r.episode_no)]);
+    let next = Math.max(0, ...used) + 1;
+    const added = files
+      .sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }))
+      .map(file => {
+        const g = parseEpisodeName(file.name, program.title_ko);
+        let no = g.no && !used.has(g.no) ? g.no : 0;
+        if (!no) { while (used.has(next)) next++; no = next; }
+        used.add(no);
+        return { key: crypto.randomUUID(), file, episode_no: no, title_ko: g.title, aired_at: today(), state: 'ready' as const };
+      });
+    return [...prev, ...added];
+  });
+
+  // Sequential: each file is compressed (if > 50MB) and uploaded, then its episode row is inserted.
+  const run = async () => {
+    setRunning(true);
+    let ok = 0;
+    for (const r of rows) {
+      if (r.state === 'busy') continue;
+      if (!r.title_ko.trim() || !Number.isInteger(r.episode_no) || r.episode_no < 0) { patch(r.key, { state: 'error', error: '번호·제목 확인' }); continue; }
+      patch(r.key, { state: 'busy', error: undefined });
+      let url: string | null = null;
+      try {
+        const file = await fitAudioForUpload(r.file);
+        url = await uploadFile('audio/posts/', file, file.name.split('.').pop() || 'mp3', r.file.name);
+        const { error } = await supabase.from('program_episodes').insert({
+          program_id: program.id, episode_no: r.episode_no, title_ko: r.title_ko.trim(),
+          aired_at: r.aired_at || null, audio_url: url, is_active: true,
+        });
+        if (error) throw error;
+        setRows(rs => rs.filter(x => x.key !== r.key));
+        ok++;
+      } catch (err) {
+        dropFile(url);
+        patch(r.key, { state: 'error', error: errMsg(err as Error) });
+      }
+    }
+    setRunning(false);
+    if (ok) onDone();
+  };
+
+  return (
+    <div className={`${cardClass} p-4 space-y-3`}>
+      <label className="block border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-xl p-5 text-center cursor-pointer hover:border-blue-300 transition-colors">
+        <input type="file" accept="audio/*" multiple className="hidden" disabled={running}
+          onChange={e => { add(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
+        <p className="text-sm font-semibold">여러 회차 한꺼번에 올리기</p>
+        <p className="text-xs text-gray-500 mt-1">오디오 파일들을 끌어놓거나 클릭해서 선택하세요. 파일명에서 회차 번호·제목을 읽어 옵니다 (예: 15편 축복하노라.mp3).</p>
+      </label>
+
+      {rows.length > 0 && (
+        <>
+          <div className="divide-y dark:divide-gray-700">
+            {rows.map(r => (
+              <div key={r.key} className="py-2 grid grid-cols-[4.5rem_1fr_9.5rem_auto] gap-2 items-center">
+                <input type="number" min={0} aria-label="회차 번호" className={inputClass} value={r.episode_no} disabled={r.state === 'busy'}
+                  onChange={e => patch(r.key, { episode_no: parseInt(e.target.value, 10), state: 'ready' })} />
+                <div className="min-w-0">
+                  <input aria-label="제목" className={inputClass} value={r.title_ko} disabled={r.state === 'busy'}
+                    onChange={e => patch(r.key, { title_ko: e.target.value, state: 'ready' })} />
+                  <p className="text-[11px] text-gray-400 truncate mt-0.5" title={r.file.name}>
+                    {r.file.name} · {(r.file.size / 1048576).toFixed(1)}MB
+                    {r.state === 'error' && <span className="text-red-500"> · {r.error}</span>}
+                  </p>
+                </div>
+                <input type="date" aria-label="방송일" className={inputClass} value={r.aired_at} disabled={r.state === 'busy'}
+                  onChange={e => patch(r.key, { aired_at: e.target.value })} />
+                {r.state === 'busy'
+                  ? <Loader2 className="w-4 h-4 animate-spin text-gray-400 m-2" />
+                  : <button type="button" onClick={() => setRows(rs => rs.filter(x => x.key !== r.key))} aria-label="목록에서 빼기" className="p-2 text-gray-400 hover:text-red-600" disabled={running}><X className="w-4 h-4" /></button>}
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" className={btnGhost} disabled={running} onClick={() => setRows([])}>모두 취소</button>
+            <button type="button" className={btnPrimary} disabled={running} onClick={run}>
+              {running && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}{rows.length}개 회차 올리기
+            </button>
+          </div>
+        </>
+      )}
+    </div>
   );
 };
 
@@ -384,6 +492,8 @@ const EpisodeManager = ({ program, onBack, onChanged }: { program: Program; onBa
         <button onClick={() => setEditing('new')} className={btnPrimary}><Plus className="w-4 h-4 mr-1" /> 회차 추가</button>
       </div>
 
+      <BulkEpisodeUpload program={program} taken={episodes.map(e => e.episode_no)} onDone={() => { load(); onChanged(); }} />
+
       <div className={`${cardClass} divide-y dark:divide-gray-700`}>
         {loading ? (
           <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>
@@ -417,6 +527,7 @@ const EpisodeManager = ({ program, onBack, onChanged }: { program: Program; onBa
       {editing && (
         <EpisodeForm
           programId={program.id}
+          programTitle={program.title_ko}
           episode={editing === 'new' ? null : editing}
           nextNo={nextNo}
           onClose={() => setEditing(null)}
