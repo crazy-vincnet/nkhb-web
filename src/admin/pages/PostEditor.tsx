@@ -246,7 +246,7 @@ const PostEditor = () => {
                   </div>
                   <div className="flex-1 truncate">
                     <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
-                      {selectedFile ? selectedFile.name : (audioUrl ? '기존 파일 유지됨' : '파일 선택 (MP3, WAV 등)')}
+                      {selectedFile ? selectedFile.name : (audioUrl ? '기존 파일 유지됨' : '클릭하거나 파일을 끌어놓으세요 (MP3, WAV 등)')}
                     </p>
                     <p className="text-[10px] text-gray-400 font-medium">
                       {selectedFile

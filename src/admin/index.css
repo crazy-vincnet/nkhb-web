@@ -35,3 +35,11 @@ body {
     background-color: #ffffff;
   }
 }
+
+/* Drag-and-drop target highlight (see lib/fileDrop.ts) */
+[data-drop-active] {
+  outline: 3px dashed #3b82f6;
+  outline-offset: 2px;
+  border-radius: 12px;
+  background-color: rgb(59 130 246 / 0.06);
+}
