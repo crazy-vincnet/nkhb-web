@@ -7,7 +7,7 @@ import {
 import { useHistory } from '../lib/useHistory';
 import { optimizeImage } from '../lib/imageOptimizer';
 import { translateText } from '../lib/translation';
-import { uploadFile, renameExt } from '../lib/storage';
+import { uploadFile, renameExt, fileNameOf } from '../lib/storage';
 import { 
     HOME_DEFAULT_LAYOUT, 
     ABOUT_DEFAULT_LAYOUT, 
@@ -446,6 +446,7 @@ const Content = () => {
                                 <div className="grid grid-cols-1 gap-6">
                                     <div className="space-y-3">
                                         <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">KOREAN IMAGE</span>
+                                        {selectedItem.value_ko && <span className="block text-[11px] text-gray-500 truncate ml-1" title={fileNameOf(selectedItem.value_ko)}>{fileNameOf(selectedItem.value_ko)}</span>}
                                         <div className="w-full aspect-video bg-gray-50 rounded-2xl overflow-hidden border border-gray-100 flex items-center justify-center relative group/img">
                                             {selectedItem.value_ko ? <img src={selectedItem.value_ko} alt="KO Preview" className="max-h-full max-w-full object-contain" /> : <ImageIcon className="text-gray-200 w-12 h-12" />}
                                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center"><label className={`bg-white text-gray-900 px-4 py-2 rounded-xl text-[10px] font-black cursor-pointer shadow-xl transition-transform flex items-center gap-2 ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>{uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : 'CHANGE KO'}<input type="file" className="hidden" accept="image/*" onChange={(e) => handleLanguageFileUpload(e, 'value_ko')} /></label></div>
@@ -453,6 +454,7 @@ const Content = () => {
                                     </div>
                                     <div className="space-y-3">
                                         <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">ENGLISH IMAGE</span>
+                                        {selectedItem.value_en && <span className="block text-[11px] text-gray-500 truncate ml-1" title={fileNameOf(selectedItem.value_en)}>{fileNameOf(selectedItem.value_en)}</span>}
                                         <div className="w-full aspect-video bg-gray-50 rounded-2xl overflow-hidden border border-gray-100 flex items-center justify-center relative group/img">
                                             {selectedItem.value_en ? <img src={selectedItem.value_en} alt="EN Preview" className="max-h-full max-w-full object-contain" /> : <ImageIcon className="text-gray-200 w-12 h-12" />}
                                             <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center"><label className={`bg-white text-gray-900 px-4 py-2 rounded-xl text-[10px] font-black cursor-pointer shadow-xl transition-transform flex items-center gap-2 ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>{uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : 'CHANGE EN'}<input type="file" className="hidden" accept="image/*" onChange={(e) => handleLanguageFileUpload(e, 'value_en')} /></label></div>

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import TiptapEditor from '../components/TiptapEditor';
 import { fitAudioForUpload, MAX_UPLOAD_BYTES } from '../lib/audioCompressor';
-import { uploadFile } from '../lib/storage';
+import { uploadFile, fileNameOf } from '../lib/storage';
 
 interface Page {
   id: string;
@@ -251,7 +251,7 @@ const PostEditor = () => {
                     <p className="text-[10px] text-gray-400 font-medium">
                       {selectedFile
                         ? `${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB${selectedFile.size > MAX_UPLOAD_BYTES ? ' · 50MB 초과 — 저장 시 자동으로 용량을 줄입니다' : ''}`
-                        : (audioUrl ? audioUrl.split('/').pop() : '50MB 초과 시 자동 압축')}
+                        : (audioUrl ? fileNameOf(audioUrl) : '50MB 초과 시 자동 압축')}
                     </p>
                   </div>
                 </label>

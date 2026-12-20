@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { fitAudioForUpload, MAX_UPLOAD_BYTES } from '../lib/audioCompressor';
-import { uploadFile, deleteFile } from '../lib/storage';
+import { uploadFile, deleteFile, fileNameOf } from '../lib/storage';
 import { 
   Trash2, 
   Plus, 
@@ -346,6 +346,7 @@ const Audio = () => {
               </div>
               <h3 className="text-xl font-black text-gray-900 dark:text-white truncate">{track.title_ko}</h3>
               <p className="text-gray-400 font-medium text-sm truncate uppercase tracking-tighter">{track.title_en}</p>
+              <p className="text-xs text-gray-500 truncate mt-1" title={fileNameOf(track.url)}>🎵 {fileNameOf(track.url)}{track.schedule_url && <> · 🗓 {fileNameOf(track.schedule_url)}</>}</p>
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
@@ -456,7 +457,7 @@ const Audio = () => {
                   </label>
                   {editingId && !selectedFile && (
                     <div className="flex items-center gap-2 text-[10px] text-blue-600 font-bold px-1">
-                      <AlertCircle className="w-3 h-3" /> 이미 업로드된 파일이 있습니다.
+                      <AlertCircle className="w-3 h-3" /> 현재 파일: {fileNameOf(tracks.find(t => t.id === editingId)?.url)}
                     </div>
                   )}
                 </div>
@@ -473,7 +474,7 @@ const Audio = () => {
                       className="hidden"
                     />
                     <span className="text-sm font-bold text-gray-500 break-all">
-                      {scheduleFile ? scheduleFile.name : editingId && tracks.find(t => t.id === editingId)?.schedule_url ? '편성표를 교체하려면 클릭 또는 끌어놓기 (현재 등록됨)' : '클릭하거나 편성표 이미지를 끌어놓으세요'}
+                      {scheduleFile ? scheduleFile.name : editingId && tracks.find(t => t.id === editingId)?.schedule_url ? `현재: ${fileNameOf(tracks.find(t => t.id === editingId)?.schedule_url)} · 교체하려면 클릭 또는 끌어놓기` : '클릭하거나 편성표 이미지를 끌어놓으세요'}
                     </span>
                   </label>
                   <p className="text-[11px] text-gray-400 font-medium px-1">방송듣기 페이지의 「오늘의 방송」 아래에 표시됩니다.</p>

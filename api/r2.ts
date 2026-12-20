@@ -51,20 +51,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     region: 'auto',
   });
   const bucketUrl = `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}`;
-  const { action, prefix, ext, contentType, url, name } = req.body || {};
+  const { action, prefix, ext, contentType, url } = req.body || {};
 
   try {
     if (action === 'sign') {
       if (!ALLOWED_PREFIXES.includes(prefix)) return res.status(400).json({ error: 'Invalid prefix' });
       const safeExt = typeof ext === 'string' && /^[a-z0-9]{1,8}$/i.test(ext) ? ext.toLowerCase() : 'bin';
-      // Keep the original file name when asked: <prefix><short id>/<name>. The id folder keeps
-      // same-named uploads apart. Path separators / control chars are stripped; the key is URL-encoded.
-      const safeName = typeof name === 'string'
-        ? name.normalize('NFC').replace(/[\\/\x00-\x1f\x7f]/g, '').replace(/^\.+/, '').trim().slice(0, 150)
-        : '';
-      const key = safeName
-        ? `${prefix}${crypto.randomUUID().slice(0, 8)}/${encodeURIComponent(safeName)}`
-        : `${prefix}${crypto.randomUUID()}.${safeExt}`;
+      // ASCII-only keys: non-ASCII / spaces in presigned keys failed on R2. The original file
+      // name travels in the stored URL's #name= fragment instead (see src/admin/lib/storage.ts).
+      const key = `${prefix}${crypto.randomUUID()}.${safeExt}`;
       const putUrl = new URL(`${bucketUrl}/${key}`);
       putUrl.searchParams.set('X-Amz-Expires', '600');
       const signed = await r2.sign(
@@ -81,7 +76,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (typeof url !== 'string' || !url.startsWith(`${publicBase}/`)) {
         return res.status(400).json({ error: 'Invalid url' });
       }
-      const key = url.slice(publicBase.length + 1);
+      const key = url.split('#')[0].slice(publicBase.length + 1); // drop the #name= fragment
       if (!ALLOWED_PREFIXES.some(p => key.startsWith(p))) return res.status(400).json({ error: 'Invalid url' });
       const r = await r2.fetch(`${bucketUrl}/${key}`, { method: 'DELETE' });
       if (!r.ok) throw new Error(`R2 delete ${r.status}`);
