@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { uploadFile, deleteFile } from '../lib/storage';
+import { uploadFile, deleteFile, renameExt } from '../lib/storage';
 import { optimizeImage } from '../lib/imageOptimizer';
 import { translateText } from '../lib/translation';
 import { fitAudioForUpload } from '../lib/audioCompressor';
@@ -29,7 +29,8 @@ const errMsg = (e: { code?: string; message: string }) =>
 async function uploadImage(file: File | null, current: string | null, maxWidth: number) {
   if (!file) return current;
   const blob = await optimizeImage(file, { maxWidth, maxHeight: maxWidth, format: 'image/webp' });
-  return uploadFile('assets/programs/', blob, blob.type === 'image/webp' ? 'webp' : (file.name.split('.').pop() || 'jpg'));
+  const ext = blob.type === 'image/webp' ? 'webp' : (file.name.split('.').pop() || 'jpg');
+  return uploadFile('assets/programs/', blob, ext, renameExt(file.name, ext));
 }
 const dropFile = (url?: string | null) => { if (url) deleteFile(url).catch(console.error); };
 

@@ -7,7 +7,7 @@ import {
 import { useHistory } from '../lib/useHistory';
 import { optimizeImage } from '../lib/imageOptimizer';
 import { translateText } from '../lib/translation';
-import { uploadFile } from '../lib/storage';
+import { uploadFile, renameExt } from '../lib/storage';
 import { 
     HOME_DEFAULT_LAYOUT, 
     ABOUT_DEFAULT_LAYOUT, 
@@ -207,7 +207,7 @@ const Content = () => {
         setUploading('UPLOADING...');
         const isOptimized = result.type === 'image/webp';
         const fileExt = isOptimized ? 'webp' : file.name.split('.').pop();
-        const publicUrl = await uploadFile('assets/cms/', result, fileExt || '');
+        const publicUrl = await uploadFile('assets/cms/', result, fileExt || '', renameExt(file.name, fileExt || 'bin'));
         updateItem(selectedKey, { [field]: publicUrl });
         setTimeout(handlePushHistory, 0);
         alert(`${field === 'value_ko' ? '한국어' : '영어'} 이미지가 업로드되었습니다.`);

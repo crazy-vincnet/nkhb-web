@@ -24,8 +24,16 @@ async function callR2<T>(body: Record<string, unknown>): Promise<T> {
     return data as T;
 }
 
-/** Uploads a file and returns its public URL. Pass `name` to keep that file name (stored as <prefix><id>/<name>). */
+/** Same base name with another extension, e.g. ("사진.png", "webp") -> "사진.webp". */
+export const renameExt = (name: string, ext: string) => `${name.replace(/\.[^.]+$/, '')}.${ext}`;
+
+/**
+ * Uploads a file and returns its public URL, stored as <prefix><id>/<file name> so the
+ * original file name is kept. `name` defaults to the File's own name; pass it for a plain
+ * Blob (e.g. a converted image). Without any name the server falls back to a random name.
+ */
 export async function uploadFile(prefix: StoragePrefix, file: Blob, ext: string, name?: string): Promise<string> {
+    name ??= file instanceof File ? file.name : undefined;
     const contentType = file.type || 'application/octet-stream';
     const { uploadUrl, publicUrl } = await callR2<{ uploadUrl: string; publicUrl: string }>({
         action: 'sign', prefix, ext, contentType, name,
