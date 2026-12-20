@@ -449,7 +449,7 @@ const Audio = () => {
                     ) : (
                       <div className="flex flex-col items-center gap-2 text-gray-400">
                         <Music className="w-10 h-10" />
-                        <span className="text-sm font-bold">{editingId ? '파일을 교체하려면 클릭' : '클릭하여 오디오 파일 선택'}</span>
+                        <span className="text-sm font-bold">{editingId ? '파일을 교체하려면 클릭 또는 끌어놓기' : '클릭하거나 오디오 파일을 끌어놓으세요'}</span>
                         <span className="text-[10px] font-black uppercase tracking-widest">MP3, WAV, AAC</span>
                       </div>
                     )}
@@ -473,7 +473,7 @@ const Audio = () => {
                       className="hidden"
                     />
                     <span className="text-sm font-bold text-gray-500 break-all">
-                      {scheduleFile ? scheduleFile.name : editingId && tracks.find(t => t.id === editingId)?.schedule_url ? '편성표를 교체하려면 클릭 (현재 등록됨)' : '클릭하여 편성표 이미지 선택'}
+                      {scheduleFile ? scheduleFile.name : editingId && tracks.find(t => t.id === editingId)?.schedule_url ? '편성표를 교체하려면 클릭 또는 끌어놓기 (현재 등록됨)' : '클릭하거나 편성표 이미지를 끌어놓으세요'}
                     </span>
                   </label>
                   <p className="text-[11px] text-gray-400 font-medium px-1">방송듣기 페이지의 「오늘의 방송」 아래에 표시됩니다.</p>

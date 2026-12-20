@@ -296,7 +296,7 @@ const EpisodeForm = ({ programId, episode, nextNo, onClose, onSaved }: {
               <input type="file" accept="audio/*" className="hidden" onChange={e => { const x = e.target.files?.[0]; if (x) setAudioFile(x); e.target.value = ''; }} />
             </label>
             <span className="text-xs text-gray-500 truncate max-w-[16rem]">
-              {audioFile ? audioFile.name : audio ? decodeURIComponent(audio.split('/').pop() || '') : '없음 (50MB 초과 시 자동 압축)'}
+              {audioFile ? audioFile.name : audio ? decodeURIComponent(audio.split('/').pop() || '') : '없음 · 파일을 끌어놓아도 됩니다 (50MB 초과 시 자동 압축)'}
             </span>
             {(audioFile || audio) && <button type="button" onClick={() => { setAudio(null); setAudioFile(null); }} className="text-xs text-red-500">제거</button>}
           </div>
