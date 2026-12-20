@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { uploadFile, deleteFile, renameExt, fileNameOf } from '../lib/storage';
+import { uploadFile, deleteFile, renameExt } from '../lib/storage';
+import { FileName } from '../components/FileName';
 import { optimizeImage } from '../lib/imageOptimizer';
 import { translateText } from '../lib/translation';
 import { fitAudioForUpload } from '../lib/audioCompressor';
@@ -71,7 +72,8 @@ const ImagePicker = ({ label, url, file, onPick, onClear }: {
           <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = ''; }} />
         </label>
         {preview && <button type="button" onClick={onClear} className="text-xs text-red-500">제거</button>}
-        {(file || url) && <span className="text-xs text-gray-500 truncate max-w-[10rem]" title={file?.name ?? fileNameOf(url)}>{file?.name ?? fileNameOf(url)}</span>}
+        {file ? <span className="text-xs text-gray-500 truncate max-w-[10rem]" title={file.name}>{file.name}</span>
+          : url && <FileName url={url} className="text-xs text-gray-500 max-w-[10rem]" />}
       </div>
     </div>
   );
@@ -301,7 +303,7 @@ const EpisodeForm = ({ programId, episode, nextNo, onClose, onSaved }: {
               <input type="file" accept="audio/*" className="hidden" onChange={e => { const x = e.target.files?.[0]; if (x) setAudioFile(x); e.target.value = ''; }} />
             </label>
             <span className="text-xs text-gray-500 truncate max-w-[16rem]">
-              {audioFile ? audioFile.name : audio ? fileNameOf(audio) : '없음 · 파일을 끌어놓아도 됩니다 (50MB 초과 시 자동 압축)'}
+              {audioFile ? audioFile.name : audio ? <FileName url={audio} /> : '없음 · 파일을 끌어놓아도 됩니다 (50MB 초과 시 자동 압축)'}
             </span>
             {(audioFile || audio) && <button type="button" onClick={() => { setAudio(null); setAudioFile(null); }} className="text-xs text-red-500">제거</button>}
           </div>
@@ -396,7 +398,7 @@ const EpisodeManager = ({ program, onBack, onChanged }: { program: Program; onBa
             <div className="flex-1 min-w-0">
               <p className="font-semibold truncate">{ep.title_ko}</p>
               <p className="text-xs text-gray-500 truncate">{ep.aired_at || '방송일 없음'} · {ep.title_en}</p>
-              {ep.audio_url && <p className="text-xs text-gray-400 truncate" title={fileNameOf(ep.audio_url)}>🎵 {fileNameOf(ep.audio_url)}</p>}
+              {ep.audio_url && <div className="text-xs text-gray-400 min-w-0"><FileName url={ep.audio_url} prefix="🎵" /></div>}
             </div>
             <div className="hidden sm:flex items-center gap-3 text-xs text-gray-500">
               <span className="flex items-center"><Eye className="w-3.5 h-3.5 mr-1" />{ep.view_count}</span>
