@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { useI18n } from '../lib/i18n';
-import { fetchPrograms, searchEpisodes, sortPrograms, programTitle, programDesc, type EpisodeHit, type Program, type SortKey } from '../lib/programs';
-import { ProgramCard, programHref, HeroPoster } from '../components/programs/ProgramUI';
+import { fetchPrograms, searchEpisodes, sortPrograms, programTitle, programDesc, programThumb, isEnded, type EpisodeHit, type Program, type SortKey } from '../lib/programs';
+import { ProgramCard, programHref } from '../components/programs/ProgramUI';
 import '../programs.css';
 
 const PROGRAMS_SEO = {
@@ -21,6 +21,7 @@ const Programs: React.FC = () => {
     const [programs, setPrograms] = useState<Program[] | null>(null);
     const [params, setParams] = useSearchParams();
     const category = params.get('category') ?? '';
+    const status = params.get('status') ?? ''; // '' | 'on' | 'ended'
     const q = params.get('q') ?? '';
     const sort = (SORTS.includes(params.get('sort') as SortKey) ? params.get('sort') : 'order') as SortKey;
 
@@ -56,19 +57,23 @@ const Programs: React.FC = () => {
     });
     // 방문마다 랜덤. 이미지 없는 프로그램은 제외(전부 없으면 전체에서)
     const featured = useMemo(() => {
-        const pool = list.filter(p => p.banner_url || p.thumbnail_url);
+        const pool = list.filter(p => (p.banner_url || p.thumbnail_url) && !isEnded(p));
         const from = pool.length ? pool : list;
         return from[Math.floor(Math.random() * from.length)];
     }, [list]);
+    const heroPoster = featured && !featured.banner_url ? programThumb(featured, lang) : null;
     const grid = useMemo(() => {
         // Ignore case and spaces so "음악한곡" finds "음악 한 곡".
         const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
         const needle = norm(q);
-        return sortPrograms(list.filter(p =>
+        const sorted = sortPrograms(list.filter(p =>
             (!category || p.category === category) &&
+            (!status || (status === 'ended') === isEnded(p)) &&
             (!needle || norm([p.title_ko, p.title_en, p.description_ko, p.description_en, p.host, p.category].join(' ')).includes(needle)),
         ), sort);
-    }, [list, category, sort, q]);
+        // Default order: ended corners go last.
+        return sort === 'order' ? [...sorted.filter(p => !isEnded(p)), ...sorted.filter(isEnded)] : sorted;
+    }, [list, category, status, sort, q]);
 
     return (
         <main className="pg-page">
@@ -83,13 +88,16 @@ const Programs: React.FC = () => {
                 <div className="pg-container pg-empty">{t('등록된 프로그램이 없습니다', 'No programs yet')}</div>
             ) : (
                 <>
-                    <section className={`pg-hero${featured.banner_url ? '' : ' pg-hero--poster'}`} style={{ backgroundImage: featured.banner_url ? `url("${featured.banner_url}")` : undefined }}>
-                        <HeroPoster program={featured} lang={lang} />
-                        <div className="pg-hero-inner pg-container">
-                            <span className="pg-meta">{[featured.category, featured.host].filter(Boolean).join(' · ')}</span>
-                            <h1>{programTitle(featured, lang)}</h1>
-                            <p className="pg-hero-desc">{programDesc(featured, lang)}</p>
-                            <Link to={programHref(lang, featured.slug)} className="pg-btn">{t('자세히 보기', 'View details')}</Link>
+                    <section className="pg-hero pg-hero--split" style={{ backgroundImage: featured.banner_url ? `url("${featured.banner_url}")` : undefined }}>
+                        {heroPoster && <img className="pg-hero-blur" src={heroPoster} alt="" aria-hidden />}
+                        <div className="pg-hero-inner pg-container pg-split pg-split--right">
+                            {heroPoster && <img className="pg-split-poster" src={heroPoster} alt={programTitle(featured, lang)} />}
+                            <div className="pg-split-text">
+                                <span className="pg-meta">{[featured.category, featured.host].filter(Boolean).join(' · ')}</span>
+                                <h1>{programTitle(featured, lang)}</h1>
+                                <p className="pg-hero-desc">{programDesc(featured, lang)}</p>
+                                <Link to={programHref(lang, featured.slug)} className="pg-btn">{t('자세히 보기', 'View details')}</Link>
+                            </div>
                         </div>
                     </section>
 
@@ -108,6 +116,14 @@ const Programs: React.FC = () => {
                                     <span className="pg-sr">{t('프로그램·회차 검색', 'Search programs & episodes')}</span>
                                     <input type="search" value={q} placeholder={t('프로그램·회차 검색', 'Search programs & episodes')}
                                         onChange={e => setParam('q', e.target.value, '')} />
+                                </label>
+                                <label className="pg-sort">
+                                    <span className="pg-sr">{t('방송 상태', 'Status')}</span>
+                                    <select value={status} onChange={e => setParam('status', e.target.value, '')}>
+                                        <option value="">{t('전체 방송', 'All')}</option>
+                                        <option value="on">{t('방송 중', 'On air')}</option>
+                                        <option value="ended">{t('종영', 'Ended')}</option>
+                                    </select>
                                 </label>
                                 <label className="pg-sort">
                                     <span className="pg-sr">{t('정렬', 'Sort')}</span>
@@ -138,7 +154,7 @@ const Programs: React.FC = () => {
                                                 <li key={h.id}>
                                                     <Link to={`${programHref(lang, p.slug)}?ep=${h.id}`} className="pg-hit">
                                                         <span className="pg-hit-thumb">
-                                                            {p.thumbnail_url ? <img src={p.thumbnail_url} alt="" loading="lazy" /> : <span className="pg-thumb-fallback">{h.episode_no}</span>}
+                                                            {programThumb(p, lang) ? <img src={programThumb(p, lang)!} alt="" loading="lazy" /> : <span className="pg-thumb-fallback">{h.episode_no}</span>}
                                                         </span>
                                                         <span className="pg-hit-body">
                                                             <span className="pg-hit-meta">

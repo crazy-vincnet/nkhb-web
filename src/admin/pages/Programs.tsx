@@ -3,7 +3,9 @@ import { supabase } from '../lib/supabase';
 import { uploadFile, deleteFile } from '../lib/storage';
 import { optimizeImage } from '../lib/imageOptimizer';
 import { translateText } from '../lib/translation';
-import { Plus, Trash2, Pencil, Star, Eye, Heart, GripVertical, Loader2, X, Languages, ImagePlus, ArrowLeft } from 'lucide-react';
+import { fitAudioForUpload } from '../lib/audioCompressor';
+import TiptapEditor from '../components/TiptapEditor';
+import { Plus, Trash2, Pencil, Star, Eye, Heart, Headphones, GripVertical, Loader2, X, Languages, ImagePlus, ArrowLeft } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -92,15 +94,17 @@ const Toggle = ({ label, checked, onChange }: { label: string; checked: boolean;
 );
 
 // ---------- Program form ----------
-const EMPTY_P = { slug: '', title_ko: '', title_en: '', description_ko: '', description_en: '', category: '', host: '', is_featured: false, is_active: true };
+const EMPTY_P = { slug: '', title_ko: '', title_en: '', description_ko: '', description_en: '', category: '', host: '', ended_at: '', is_featured: false, is_active: true };
 
 const ProgramForm = ({ program, categories, nextOrder, onClose, onSaved }: {
   program: Program | null; categories: string[]; nextOrder: number; onClose: () => void; onSaved: () => void;
 }) => {
-  const [f, setF] = useState(program ? { ...EMPTY_P, ...program } : EMPTY_P);
+  const [f, setF] = useState(program ? { ...EMPTY_P, ...program, ended_at: program.ended_at ?? '' } : EMPTY_P);
   const [thumb, setThumb] = useState<string | null>(program?.thumbnail_url ?? null);
   const [banner, setBanner] = useState<string | null>(program?.banner_url ?? null);
   const [thumbFile, setThumbFile] = useState<File | null>(null);
+  const [thumbEn, setThumbEn] = useState<string | null>(program?.thumbnail_url_en ?? null);
+  const [thumbEnFile, setThumbEnFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [slugTouched, setSlugTouched] = useState(!!program);
   const [saving, setSaving] = useState(false);
@@ -115,14 +119,16 @@ const ProgramForm = ({ program, categories, nextOrder, onClose, onSaved }: {
     try {
       const thumbUrl = await uploadImage(thumbFile, thumb, 1280);
       if (thumbFile) fresh.push(thumbUrl!);
+      const thumbEnUrl = await uploadImage(thumbEnFile, thumbEn, 1280);
+      if (thumbEnFile) fresh.push(thumbEnUrl!);
       const bannerUrl = await uploadImage(bannerFile, banner, 1920);
       if (bannerFile) fresh.push(bannerUrl!);
       const payload = {
         slug: f.slug, title_ko: f.title_ko.trim(), title_en: f.title_en.trim(),
         description_ko: f.description_ko, description_en: f.description_en,
         category: f.category.trim(), host: f.host.trim(),
-        thumbnail_url: thumbUrl, banner_url: bannerUrl,
-        is_featured: f.is_featured, is_active: f.is_active,
+        thumbnail_url: thumbUrl, thumbnail_url_en: thumbEnUrl, banner_url: bannerUrl,
+        ended_at: f.ended_at || null, is_featured: f.is_featured, is_active: f.is_active,
       };
       const { error } = program
         ? await supabase.from('programs').update(payload).eq('id', program.id)
@@ -130,6 +136,7 @@ const ProgramForm = ({ program, categories, nextOrder, onClose, onSaved }: {
       if (error) throw error;
       if (program) {
         if (program.thumbnail_url !== thumbUrl) dropFile(program.thumbnail_url);
+        if (program.thumbnail_url_en !== thumbEnUrl) dropFile(program.thumbnail_url_en);
         if (program.banner_url !== bannerUrl) dropFile(program.banner_url);
       }
       onSaved();
@@ -172,8 +179,16 @@ const ProgramForm = ({ program, categories, nextOrder, onClose, onSaved }: {
           <label className={labelClass}>진행자</label>
           <input className={inputClass} value={f.host} onChange={e => set({ host: e.target.value })} />
         </div>
-        <ImagePicker label="썸네일 (16:9)" url={thumb} file={thumbFile} onPick={setThumbFile} onClear={() => { setThumb(null); setThumbFile(null); }} />
+        <ImagePicker label="썸네일 (한국어)" url={thumb} file={thumbFile} onPick={setThumbFile} onClear={() => { setThumb(null); setThumbFile(null); }} />
+        <ImagePicker label="썸네일 (English, 비우면 한국어 썸네일 사용)" url={thumbEn} file={thumbEnFile} onPick={setThumbEnFile} onClear={() => { setThumbEn(null); setThumbEnFile(null); }} />
         <ImagePicker label="배너 (와이드)" url={banner} file={bannerFile} onPick={setBannerFile} onClear={() => { setBanner(null); setBannerFile(null); }} />
+        <div>
+          <label className={labelClass}>종영일 (비우면 방송 중)</label>
+          <div className="flex items-center gap-2">
+            <input type="date" className={inputClass} value={f.ended_at} onChange={e => set({ ended_at: e.target.value })} />
+            {f.ended_at && <button type="button" onClick={() => set({ ended_at: '' })} className="text-xs text-red-500 whitespace-nowrap">지우기</button>}
+          </div>
+        </div>
         <div className="md:col-span-2 flex items-center gap-6">
           <Toggle label="추천 (Featured)" checked={f.is_featured} onChange={v => set({ is_featured: v })} />
           <Toggle label="공개 (Active)" checked={f.is_active} onChange={v => set({ is_active: v })} />
@@ -197,9 +212,14 @@ const EpisodeForm = ({ programId, episode, nextNo, onClose, onSaved }: {
     episode_no: episode?.episode_no ?? nextNo, title_ko: episode?.title_ko ?? '', title_en: episode?.title_en ?? '',
     description_ko: episode?.description_ko ?? '', description_en: episode?.description_en ?? '',
     aired_at: episode?.aired_at ?? '', is_active: episode?.is_active ?? true,
+    content_ko: episode?.content_ko ?? '', content_en: episode?.content_en ?? '',
   });
   const [thumb, setThumb] = useState<string | null>(episode?.thumbnail_url ?? null);
   const [thumbFile, setThumbFile] = useState<File | null>(null);
+  const [audio, setAudio] = useState<string | null>(episode?.audio_url ?? null);
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [scriptLang, setScriptLang] = useState<'ko' | 'en'>('ko');
+  const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
   const set = (p: Partial<typeof f>) => setF(prev => ({ ...prev, ...p }));
 
@@ -208,13 +228,22 @@ const EpisodeForm = ({ programId, episode, nextNo, onClose, onSaved }: {
     if (!f.title_ko.trim()) return alert('한국어 제목을 입력하세요.');
     if (!Number.isInteger(f.episode_no) || f.episode_no < 0) return alert('회차 번호를 확인하세요.');
     setSaving(true);
-    let fresh: string | null = null; // removed again if the save fails
+    const fresh: string[] = []; // uploaded in this attempt; removed again if the save fails
     try {
       const thumbUrl = await uploadImage(thumbFile, thumb, 1280);
-      if (thumbFile) fresh = thumbUrl;
+      if (thumbFile) fresh.push(thumbUrl!);
+      let audioUrl = audio;
+      if (audioFile) {
+        const file = await fitAudioForUpload(audioFile, r => setStatus(`오디오 압축 중 ${Math.round(r * 100)}%`));
+        setStatus('오디오 업로드 중…');
+        audioUrl = await uploadFile('audio/posts/', file, file.name.split('.').pop() || 'mp3', file.name);
+        fresh.push(audioUrl);
+      }
+      setStatus('');
       const payload = {
         episode_no: f.episode_no, title_ko: f.title_ko.trim(), title_en: f.title_en.trim(),
         description_ko: f.description_ko, description_en: f.description_en,
+        content_ko: f.content_ko, content_en: f.content_en, audio_url: audioUrl,
         aired_at: f.aired_at || null, is_active: f.is_active, thumbnail_url: thumbUrl,
       };
       const { error } = episode
@@ -222,9 +251,11 @@ const EpisodeForm = ({ programId, episode, nextNo, onClose, onSaved }: {
         : await supabase.from('program_episodes').insert({ ...payload, program_id: programId });
       if (error) throw error;
       if (episode && episode.thumbnail_url !== thumbUrl) dropFile(episode.thumbnail_url);
+      // ponytail: old audio kept, the source board post (nkhb_posts.audio_url) may still use it
       onSaved();
     } catch (err) {
-      dropFile(fresh);
+      setStatus('');
+      fresh.forEach(dropFile);
       alert('저장 실패: ' + errMsg(err as Error));
       setSaving(false);
     }
@@ -257,9 +288,42 @@ const EpisodeForm = ({ programId, episode, nextNo, onClose, onSaved }: {
           <label className={labelClass}>설명 (English)<TranslateBtn from={f.description_ko} onDone={t => set({ description_en: t })} /></label>
           <textarea rows={4} className={inputClass} value={f.description_en} onChange={e => set({ description_en: e.target.value })} />
         </div>
+        <div className="md:col-span-2">
+          <label className={labelClass}>오디오 (한/영 공통)</label>
+          <div className="flex items-center gap-3 flex-wrap">
+            <label className={`${btnGhost} cursor-pointer`}>
+              파일 선택
+              <input type="file" accept="audio/*" className="hidden" onChange={e => { const x = e.target.files?.[0]; if (x) setAudioFile(x); e.target.value = ''; }} />
+            </label>
+            <span className="text-xs text-gray-500 truncate max-w-[16rem]">
+              {audioFile ? audioFile.name : audio ? decodeURIComponent(audio.split('/').pop() || '') : '없음 (50MB 초과 시 자동 압축)'}
+            </span>
+            {(audioFile || audio) && <button type="button" onClick={() => { setAudio(null); setAudioFile(null); }} className="text-xs text-red-500">제거</button>}
+          </div>
+          {audio && !audioFile && <audio controls preload="none" src={audio} className="mt-2 w-full" />}
+        </div>
+        <div className="md:col-span-2">
+          <div className="flex items-center gap-1 mb-1">
+            <span className={`${labelClass} mb-0 mr-2`}>원고</span>
+            {(['ko', 'en'] as const).map(l => (
+              <button key={l} type="button" onClick={() => setScriptLang(l)}
+                className={`text-xs px-3 py-1 rounded-full ${scriptLang === l ? 'bg-gray-900 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-600'}`}>
+                {l === 'ko' ? '한국어' : 'English'}
+              </button>
+            ))}
+            {scriptLang === 'en' && <TranslateBtn from={f.content_ko} onDone={t => set({ content_en: t })} />}
+          </div>
+          <div className="border dark:border-gray-700 rounded-lg overflow-hidden">
+            {/* key remounts the editor so it loads the other language's content */}
+            <TiptapEditor key={scriptLang} content={scriptLang === 'ko' ? f.content_ko : f.content_en}
+              onChange={html => set(scriptLang === 'ko' ? { content_ko: html } : { content_en: html })} />
+          </div>
+          <p className="text-[11px] text-gray-400 mt-1">영문 원고가 비어 있으면 영문 페이지에 한국어 원고가 보입니다.</p>
+        </div>
         <ImagePicker label="썸네일 (선택)" url={thumb} file={thumbFile} onPick={setThumbFile} onClear={() => { setThumb(null); setThumbFile(null); }} />
         <div className="flex items-end"><Toggle label="공개 (Active)" checked={f.is_active} onChange={v => set({ is_active: v })} /></div>
-        <div className="md:col-span-2 flex justify-end gap-2">
+        <div className="md:col-span-2 flex justify-end items-center gap-2">
+          {status && <span className="text-xs text-gray-500 mr-auto">{status}</span>}
           <button type="button" onClick={onClose} className={btnGhost}>취소</button>
           <button type="submit" disabled={saving} className={btnPrimary}>
             {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}저장
@@ -308,7 +372,7 @@ const EpisodeManager = ({ program, onBack, onChanged }: { program: Program; onBa
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold">{program.title_ko} — 회차 관리</h2>
-          <p className="text-sm text-gray-500 mt-1">총 {episodes.length}개 회차 (오디오 업로드는 지원하지 않습니다)</p>
+          <p className="text-sm text-gray-500 mt-1">총 {episodes.length}개 회차</p>
         </div>
         <button onClick={() => setEditing('new')} className={btnPrimary}><Plus className="w-4 h-4 mr-1" /> 회차 추가</button>
       </div>
@@ -331,6 +395,7 @@ const EpisodeManager = ({ program, onBack, onChanged }: { program: Program; onBa
             <div className="hidden sm:flex items-center gap-3 text-xs text-gray-500">
               <span className="flex items-center"><Eye className="w-3.5 h-3.5 mr-1" />{ep.view_count}</span>
               <span className="flex items-center"><Heart className="w-3.5 h-3.5 mr-1" />{ep.like_count}</span>
+              <span className="flex items-center" title="재생 수 (IP당 하루 1회)"><Headphones className="w-3.5 h-3.5 mr-1" />{ep.play_count ?? 0}</span>
             </div>
             <button onClick={() => toggleActive(ep)} className={`text-xs px-2 py-1 rounded-full font-bold ${ep.is_active ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-500'}`}>
               {ep.is_active ? '공개' : '비공개'}
@@ -370,7 +435,10 @@ const SortableRow = ({ p, onEdit, onDelete, onToggle, onEpisodes }: {
         {p.thumbnail_url && <img src={p.thumbnail_url} alt="" className="w-full h-full object-cover" />}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="font-semibold truncate">{p.title_ko}</p>
+        <p className="font-semibold truncate">
+          {p.title_ko}
+          {p.ended_at && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 align-middle">종영 {p.ended_at.slice(0, 7)}</span>}
+        </p>
         <p className="text-xs text-gray-500 truncate">{[p.category, p.host].filter(Boolean).join(' · ') || '—'} · /{p.slug}</p>
       </div>
       <div className="hidden md:flex items-center gap-3 text-xs text-gray-500">
@@ -446,7 +514,7 @@ const Programs = () => {
     const { data: eps } = await supabase.from('program_episodes').select('thumbnail_url').eq('program_id', p.id);
     const { error } = await supabase.from('programs').delete().eq('id', p.id);
     if (error) return alert('삭제 실패: ' + error.message);
-    [p.thumbnail_url, p.banner_url, ...(eps || []).map(e => e.thumbnail_url)].forEach(dropFile);
+    [p.thumbnail_url, p.thumbnail_url_en, p.banner_url, ...(eps || []).map(e => e.thumbnail_url)].forEach(dropFile);
     load();
   };
 

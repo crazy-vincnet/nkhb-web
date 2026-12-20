@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Eye, Heart } from 'lucide-react';
-import { engage, programTitle, type Program } from '../../lib/programs';
+import { engage, programTitle, programThumb, isEnded, type Program } from '../../lib/programs';
 
 export const fmt = (n: number) => n.toLocaleString();
 
@@ -21,8 +21,9 @@ export const ProgramCard: React.FC<{ p: Program; lang: string; rank?: number }> 
             {rank && <span className="pg-rank" aria-hidden>{rank}</span>}
             <span className="pg-card-body">
                 <span className="pg-thumb">
-                    {p.thumbnail_url
-                        ? <img src={p.thumbnail_url} alt={title} loading="lazy" />
+                    {isEnded(p) && <span className="pg-badge">{lang === 'en' ? 'Ended' : '종영'}</span>}
+                    {programThumb(p, lang)
+                        ? <img src={programThumb(p, lang)!} alt={title} loading="lazy" />
                         : <span className="pg-thumb-fallback">{title}</span>}
                 </span>
                 <span className="pg-card-title">{title}</span>
@@ -78,12 +79,3 @@ export const LikeButton: React.FC<LikeProps> = ({ type, id, liked, count, lang, 
         </button>
     );
 };
-
-/** Square artwork for heroes without a wide banner: blurred backdrop + poster. */
-export const HeroPoster: React.FC<{ program: Program; lang: string }> = ({ program, lang }) =>
-    program.banner_url || !program.thumbnail_url ? null : (
-        <>
-            <img className="pg-hero-blur" src={program.thumbnail_url} alt="" aria-hidden />
-            <img className="pg-hero-poster" src={program.thumbnail_url} alt={programTitle(program, lang)} />
-        </>
-    );

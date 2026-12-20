@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../lib/i18n';
-import { fetchPrograms, programTitle, type Program } from '../lib/programs';
+import { fetchPrograms, programTitle, programThumb, type Program } from '../lib/programs';
 import '../programs-slider.css';
 
 const ProgramsSlider: React.FC = () => {
@@ -44,8 +44,8 @@ const ProgramsSlider: React.FC = () => {
                     <div className="ps-track" ref={trackRef}>
                         {programs.map(p => (
                             <Link key={p.id} className="ps-card" to={`${base}/programs/${p.slug}`}>
-                                {p.thumbnail_url
-                                    ? <img src={p.thumbnail_url} alt={programTitle(p, lang)} loading="lazy" />
+                                {programThumb(p, lang)
+                                    ? <img src={programThumb(p, lang)!} alt={programTitle(p, lang)} loading="lazy" />
                                     : <div className="ps-ph" />}
                                 <span className="ps-name">{programTitle(p, lang)}</span>
                             </Link>

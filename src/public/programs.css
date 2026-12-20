@@ -7,7 +7,7 @@
 }
 
 .pg-container {
-    max-width: 1400px;
+    max-width: var(--max-width, 1200px); /* same width as the header (logo to language switch) */
     margin: 0 auto;
     padding: 0 24px;
 }
@@ -31,7 +31,6 @@
     background: var(--bg-light, #f5f5f7) center / cover no-repeat;
 }
 
-.pg-hero--poster { isolation: isolate; overflow: hidden; }
 .pg-hero-blur {
     position: absolute;
     inset: 0;
@@ -42,25 +41,6 @@
     opacity: 0.45;
     transform: scale(1.2);
     z-index: -1;
-}
-.pg-hero-poster {
-    position: absolute;
-    right: 6vw;
-    top: 50%;
-    transform: translateY(-50%);
-    height: min(78%, 420px);
-    aspect-ratio: 1 / 1;
-    object-fit: cover;
-    border-radius: 12px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
-    z-index: 1;
-}
-@media (min-width: 768px) {
-    .pg-hero--poster .pg-hero-inner { padding-right: calc(min(420px, 36vw) + 8vw); }
-}
-@media (max-width: 767px) {
-    .pg-hero--poster { flex-direction: column; align-items: stretch; }
-    .pg-hero-poster { position: relative; right: auto; top: auto; transform: none; width: 62%; height: auto; margin: 32px auto 0; }
 }
 
 .pg-hero::before {
@@ -384,8 +364,6 @@
 @keyframes pg-shimmer { to { background-position: -200% 0; } }
 
 /* ---------- Detail ---------- */
-.pg-hero--detail { min-height: 50vh; }
-
 .pg-back {
     display: inline-flex;
     align-items: center;
@@ -477,6 +455,7 @@
 
 @media (min-width: 700px) {
     .pg-ep { grid-template-columns: 240px 1fr; gap: 20px; }
+    .pg-ep--text { grid-template-columns: 1fr; }
 }
 
 .pg-ep-top {
@@ -561,3 +540,36 @@
     max-height: 480px; overflow-y: auto;
 }
 .pg-ep-script p { margin: 0 0 0.6em; }
+
+/* Ended corner badge on program artwork */
+.pg-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 1;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.62);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+/* Split hero (list + detail): square artwork beside the text, within the header width */
+.pg-hero--split { min-height: 0; align-items: center; isolation: isolate; overflow: hidden; }
+.pg-split { display: flex; align-items: center; gap: 48px; }
+.pg-split-poster {
+    flex-shrink: 0;
+    width: min(340px, 32vw);
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+}
+.pg-split-text { flex: 1; min-width: 0; }
+@media (min-width: 768px) { .pg-split--right { flex-direction: row-reverse; } }
+@media (max-width: 767px) {
+    .pg-split { flex-direction: column; align-items: flex-start; gap: 24px; }
+    .pg-split-poster { width: 60%; }
+}

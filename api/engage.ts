@@ -76,8 +76,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (ua.length < 10 || BOT_RE.test(ua)) return res.status(403).json({ error: 'Forbidden' });
 
   const { action, type, id, ids } = req.body || {};
-  if (!['view', 'like', 'unlike', 'status', 'liked'].includes(action)) return res.status(400).json({ error: 'Invalid action' });
-  if (type !== 'program' && type !== 'episode') return res.status(400).json({ error: 'Invalid type' });
+  if (!['view', 'like', 'unlike', 'status', 'liked', 'play'].includes(action)) return res.status(400).json({ error: 'Invalid action' });
+  // Plays: episodes and today's broadcast tracks. Everything else: programs and episodes.
+  const types = action === 'play' ? ['episode', 'track'] : ['program', 'episode'];
+  if (!types.includes(type)) return res.status(400).json({ error: 'Invalid type' });
   if (action === 'liked') {
     if (!Array.isArray(ids) || ids.length > 300 || !ids.every(x => typeof x === 'string' && UUID_RE.test(x))) {
       return res.status(400).json({ error: 'Invalid ids' });
@@ -108,6 +110,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(500).json({ error: 'Server error' });
     }
     return res.status(200).json({ ids: data ?? [] });
+  }
+
+  if (action === 'play') {
+    // One counted play per IP per target per day (record_play dedupes and rate-limits).
+    const { data, error } = await db.rpc('record_play', { p_target_type: type, p_target_id: id, p_ip_hash: ipHash });
+    if (error) {
+      console.error('engage play error:', error.message);
+      return res.status(500).json({ error: 'Server error' });
+    }
+    if (!data?.ok) return res.status(data?.error === 'rate_limited' ? 429 : data?.error === 'not_found' ? 404 : 400).json({ error: data?.error || 'Failed' });
+    return res.status(200).json({ play_count: data.play_count });
   }
 
   const { data, error } = await db

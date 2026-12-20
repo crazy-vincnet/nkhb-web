@@ -3521,3 +3521,44 @@ footer {
 @media (prefers-reduced-motion: reduce) {
     .radio-dialknob { transition: none; }
 }
+
+/* Home: "View program schedule" button under the radio */
+.radio-schedule-link { display: flex; justify-content: center; margin-top: 28px; }
+.btn-schedule {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 2px solid var(--primary-color);
+    color: var(--primary-color);
+    background: var(--bg-white);
+}
+.btn-schedule:hover { background: var(--primary-color); color: var(--bg-white); }
+.schedule-dialog {
+    width: min(960px, 92vw);
+    margin: auto; /* site reset zeroes margins; dialog centers via auto margins */
+    max-height: 90vh;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-md, 12px);
+    background: var(--bg-white);
+    overflow: auto;
+}
+.schedule-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.schedule-dialog img { display: block; width: 100%; height: auto; }
+.schedule-dialog-close {
+    position: sticky;
+    top: 8px;
+    float: right;
+    margin: 8px 8px -48px 0;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.55);
+    color: #fff;
+    cursor: pointer;
+    z-index: 1;
+}
