@@ -183,10 +183,13 @@ const ProgramForm = ({ program, categories, nextOrder, onClose, onSaved }: {
         <ImagePicker label="썸네일 (English, 비우면 한국어 썸네일 사용)" url={thumbEn} file={thumbEnFile} onPick={setThumbEnFile} onClear={() => { setThumbEn(null); setThumbEnFile(null); }} />
         <ImagePicker label="배너 (와이드)" url={banner} file={bannerFile} onPick={setBannerFile} onClear={() => { setBanner(null); setBannerFile(null); }} />
         <div>
-          <label className={labelClass}>종영일 (비우면 방송 중)</label>
-          <div className="flex items-center gap-2">
-            <input type="date" className={inputClass} value={f.ended_at} onChange={e => set({ ended_at: e.target.value })} />
-            {f.ended_at && <button type="button" onClick={() => set({ ended_at: '' })} className="text-xs text-red-500 whitespace-nowrap">지우기</button>}
+          <label className={labelClass}>방송 상태</label>
+          <div className="flex items-center gap-3 flex-wrap min-h-[38px]">
+            {/* Ended = ended_at is set. Ticking defaults the date to today (local); it can be changed. */}
+            <Toggle label="종영" checked={!!f.ended_at} onChange={v => set({ ended_at: v ? new Date().toLocaleDateString('sv-SE') : '' })} />
+            {f.ended_at
+              ? <input type="date" aria-label="종영일" className={`${inputClass} w-auto`} value={f.ended_at} onChange={e => set({ ended_at: e.target.value })} />
+              : <span className="text-xs text-gray-400">방송 중</span>}
           </div>
         </div>
         <div className="md:col-span-2 flex items-center gap-6">
