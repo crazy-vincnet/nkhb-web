@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { fitAudioForUpload, MAX_UPLOAD_BYTES } from '../lib/audioCompressor';
 import { uploadFile, deleteFile, fileNameOf } from '../lib/storage';
+import { FileName } from '../components/FileName';
 import { 
   Trash2, 
   Plus, 
@@ -346,7 +347,10 @@ const Audio = () => {
               </div>
               <h3 className="text-xl font-black text-gray-900 dark:text-white truncate">{track.title_ko}</h3>
               <p className="text-gray-400 font-medium text-sm truncate uppercase tracking-tighter">{track.title_en}</p>
-              <p className="text-xs text-gray-500 truncate mt-1" title={fileNameOf(track.url)}>🎵 {fileNameOf(track.url)}{track.schedule_url && <> · 🗓 {fileNameOf(track.schedule_url)}</>}</p>
+              <div className="flex flex-wrap items-center gap-x-3 text-xs text-gray-500 mt-1 min-w-0">
+                <FileName url={track.url} prefix="🎵" />
+                <FileName url={track.schedule_url} prefix="🗓" />
+              </div>
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
@@ -457,7 +461,7 @@ const Audio = () => {
                   </label>
                   {editingId && !selectedFile && (
                     <div className="flex items-center gap-2 text-[10px] text-blue-600 font-bold px-1">
-                      <AlertCircle className="w-3 h-3" /> 현재 파일: {fileNameOf(tracks.find(t => t.id === editingId)?.url)}
+                      <AlertCircle className="w-3 h-3" /> 현재 파일: <FileName url={tracks.find(t => t.id === editingId)?.url} />
                     </div>
                   )}
                 </div>
@@ -477,6 +481,7 @@ const Audio = () => {
                       {scheduleFile ? scheduleFile.name : editingId && tracks.find(t => t.id === editingId)?.schedule_url ? `현재: ${fileNameOf(tracks.find(t => t.id === editingId)?.schedule_url)} · 교체하려면 클릭 또는 끌어놓기` : '클릭하거나 편성표 이미지를 끌어놓으세요'}
                     </span>
                   </label>
+                  {editingId && !scheduleFile && <div className="text-[11px] text-gray-500 px-1"><FileName url={tracks.find(t => t.id === editingId)?.schedule_url} prefix="🗓" /></div>}
                   <p className="text-[11px] text-gray-400 font-medium px-1">방송듣기 페이지의 「오늘의 방송」 아래에 표시됩니다.</p>
                 </div>
 
