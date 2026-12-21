@@ -6,7 +6,6 @@ import Footer from './components/Footer';
 import Home from './pages/Home';
 import About from './pages/About';
 import DynamicPage from './pages/DynamicPage';
-import Listen from './pages/Listen';
 import Programs from './pages/Programs';
 import ProgramDetail from './pages/ProgramDetail';
 import ScrollToTop from './components/ScrollToTop';
@@ -40,7 +39,7 @@ const App: React.FC = () => {
                         {/* Standard Routes (Korean) */}
                         <Route path="/" element={<Home />} />
                         <Route path="/about" element={<About />} />
-                        <Route path="/listen" element={<Listen />} />
+                        <Route path="/listen" element={<Navigate to="/programs" replace />} />
                         <Route path="/programs" element={<Programs />} />
                         <Route path="/programs/:slug" element={<ProgramDetail />} />
                         <Route path="/p/:slug" element={<DynamicPage />} />
@@ -48,7 +47,7 @@ const App: React.FC = () => {
                         {/* English Routes (Prefix matching) */}
                         <Route path="/en" element={<Home />} />
                         <Route path="/en/about" element={<About />} />
-                        <Route path="/en/listen" element={<Listen />} />
+                        <Route path="/en/listen" element={<Navigate to="/en/programs" replace />} />
                         <Route path="/en/programs" element={<Programs />} />
                         <Route path="/en/programs/:slug" element={<ProgramDetail />} />
                         <Route path="/en/p/:slug" element={<DynamicPage />} />

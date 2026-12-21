@@ -573,3 +573,10 @@
     .pg-split { flex-direction: column; align-items: flex-start; gap: 24px; }
     .pg-split-poster { width: 60%; }
 }
+
+/* ---------- Today's broadcast (merged from /listen) ---------- */
+.pg-listen {
+    padding: 140px 0 56px;
+    background: radial-gradient(1000px 420px at 50% 0%, var(--accent-light) 0%, transparent 70%), var(--bg-white);
+}
+@media (max-width: 768px) { .pg-listen { padding: 110px 0 40px; } }
