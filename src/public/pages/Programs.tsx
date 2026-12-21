@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { useI18n } from '../lib/i18n';
-import { fetchPrograms, searchEpisodes, sortPrograms, programTitle, programDesc, programThumb, isEnded, type EpisodeHit, type Program, type SortKey } from '../lib/programs';
+import { fetchPrograms, searchEpisodes, sortPrograms, programTitle, programThumb, isEnded, type EpisodeHit, type Program, type SortKey } from '../lib/programs';
 import { ProgramCard, programHref } from '../components/programs/ProgramUI';
+import { RadioPlayer } from '../components/TodayBroadcast';
 import '../programs.css';
 
 const PROGRAMS_SEO = {
@@ -55,13 +56,6 @@ const Programs: React.FC = () => {
         const p = byId.get(h.program_id);
         return p && (!category || p.category === category);
     });
-    // 방문마다 랜덤. 이미지 없는 프로그램은 제외(전부 없으면 전체에서)
-    const featured = useMemo(() => {
-        const pool = list.filter(p => (p.banner_url || p.thumbnail_url) && !isEnded(p));
-        const from = pool.length ? pool : list;
-        return from[Math.floor(Math.random() * from.length)];
-    }, [list]);
-    const heroPoster = featured && !featured.banner_url ? programThumb(featured, lang) : null;
     const grid = useMemo(() => {
         // Ignore case and spaces so "음악한곡" finds "음악 한 곡".
         const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
@@ -76,32 +70,33 @@ const Programs: React.FC = () => {
     }, [list, category, status, sort, q]);
 
     return (
-        <main className="pg-page">
+        <main>
             <SEO slug="programs" fallback={PROGRAMS_SEO} />
 
+            {/* Listen merged in here (/listen redirects). Outside .pg-page so its svg/button rules don't touch the player. */}
+            <section className="pg-listen">
+                {/* RadioPlayer returns [player, schedule button] as a fragment: both land in this grid, the button under the text. */}
+                <div className="pg-container pg-listen-grid">
+                    <div className="pg-listen-text">
+                        <span className="pg-eyebrow">{t('희망의 전파', 'On the Air')}</span>
+                        <h1>{t('오늘의 방송', 'Today\'s Broadcast')}</h1>
+                        <p>{t('북한의 밤하늘로 보내는 뉴코리아 희망방송을 지금 들어보세요.', 'Hear the New Korea Hope Broadcasting programs we send into the North Korean night.')}</p>
+                    </div>
+                    <RadioPlayer />
+                </div>
+            </section>
+
+            <div className="pg-page">
             {programs === null ? (
                 <div className="pg-container">
-                    <div className="pg-skel pg-skel--hero" />
                     <div className="pg-skel-row">{Array.from({ length: 5 }, (_, i) => <div key={i} className="pg-skel pg-skel--card" />)}</div>
                 </div>
-            ) : !featured ? (
+            ) : !list.length ? (
                 <div className="pg-container pg-empty">{t('등록된 프로그램이 없습니다', 'No programs yet')}</div>
             ) : (
                 <>
-                    <section className="pg-hero pg-hero--split" style={{ backgroundImage: featured.banner_url ? `url("${featured.banner_url}")` : undefined }}>
-                        {heroPoster && <img className="pg-hero-blur" src={heroPoster} alt="" aria-hidden />}
-                        <div className="pg-hero-inner pg-container pg-split pg-split--right">
-                            {heroPoster && <img className="pg-split-poster" src={heroPoster} alt={programTitle(featured, lang)} />}
-                            <div className="pg-split-text">
-                                <span className="pg-meta">{[featured.category, featured.host].filter(Boolean).join(' · ')}</span>
-                                <h1>{programTitle(featured, lang)}</h1>
-                                <p className="pg-hero-desc">{programDesc(featured, lang)}</p>
-                                <Link to={programHref(lang, featured.slug)} className="pg-btn">{t('자세히 보기', 'View details')}</Link>
-                            </div>
-                        </div>
-                    </section>
-
                     <div className="pg-container">
+                        <h2 className="pg-section-title">{t('프로그램', 'Programs')} <span>{grid.length}</span></h2>
                         <div className="pg-filters">
                             <div className="pg-chips" role="group" aria-label={t('카테고리', 'Category')}>
                                 {['', ...categories].map(c => (
@@ -134,7 +129,6 @@ const Programs: React.FC = () => {
                             </div>
                         </div>
 
-                        {q && <h2 className="pg-result-title">{t('프로그램', 'Programs')} <span>{grid.length}</span></h2>}
                         {grid.length ? (
                             <div className="pg-grid">
                                 {grid.map((p, i) => <ProgramCard key={p.id} p={p} lang={lang} rank={sort === 'views' || sort === 'likes' ? i + 1 : undefined} />)}
@@ -174,6 +168,7 @@ const Programs: React.FC = () => {
                     </div>
                 </>
             )}
+            </div>
         </main>
     );
 };

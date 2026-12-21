@@ -38,7 +38,7 @@ const Composition: React.FC = () => {
                         <div className="composition-action">
                             <Editable k="composition_button_sample" headless>
                                 {({ text, styles }) => (
-                                    <button className="btn-sample-wide" style={styles} onClick={() => navigate('/listen')} dangerouslySetInnerHTML={{ __html: text }}>
+                                    <button className="btn-sample-wide" style={styles} onClick={() => navigate('/programs')} dangerouslySetInnerHTML={{ __html: text }}>
                                     </button>
                                 )}
                             </Editable>
