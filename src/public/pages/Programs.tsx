@@ -75,10 +75,11 @@ const Programs: React.FC = () => {
 
             {/* Listen merged in here (/listen redirects). Outside .pg-page so its svg/button rules don't touch the player. */}
             <section className="pg-listen">
-                <div className="container listen-container">
-                    <div className="listen-intro">
-                        <span className="section-tag">{t('희망의 전파', 'On the Air')}</span>
-                        <h1>{t('오늘의 방송듣기', 'Today\'s Broadcast')}</h1>
+                {/* RadioPlayer returns [player, schedule button] as a fragment: both land in this grid, the button under the text. */}
+                <div className="pg-container pg-listen-grid">
+                    <div className="pg-listen-text">
+                        <span className="pg-eyebrow">{t('희망의 전파', 'On the Air')}</span>
+                        <h1>{t('오늘의 방송', 'Today\'s Broadcast')}</h1>
                         <p>{t('북한의 밤하늘로 보내는 뉴코리아 희망방송을 지금 들어보세요.', 'Hear the New Korea Hope Broadcasting programs we send into the North Korean night.')}</p>
                     </div>
                     <RadioPlayer />
@@ -95,6 +96,7 @@ const Programs: React.FC = () => {
             ) : (
                 <>
                     <div className="pg-container">
+                        <h2 className="pg-section-title">{t('프로그램', 'Programs')} <span>{grid.length}</span></h2>
                         <div className="pg-filters">
                             <div className="pg-chips" role="group" aria-label={t('카테고리', 'Category')}>
                                 {['', ...categories].map(c => (
@@ -127,7 +129,6 @@ const Programs: React.FC = () => {
                             </div>
                         </div>
 
-                        {q && <h2 className="pg-result-title">{t('프로그램', 'Programs')} <span>{grid.length}</span></h2>}
                         {grid.length ? (
                             <div className="pg-grid">
                                 {grid.map((p, i) => <ProgramCard key={p.id} p={p} lang={lang} rank={sort === 'views' || sort === 'likes' ? i + 1 : undefined} />)}
