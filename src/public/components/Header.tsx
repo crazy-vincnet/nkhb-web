@@ -68,7 +68,7 @@ const Header: React.FC = () => {
     ];
     // Core pages: always show unless the CMS menu already links them.
     const requiredItems: MenuItem[] = [
-        { id: 'programs', label_ko: '프로그램', label_en: 'Programs', path: '/programs', order: 98, parent_id: null },
+        { id: 'programs', label_ko: '프로그램', label_en: 'Programs', path: '/programs#programs', order: 98, parent_id: null },
     ];
     const hasPath = (path: string) => baseMenu.some(i => i.path === path || i.children?.some(c => c.path === path));
     const displayMenu = [...baseMenu, ...requiredItems.filter(r => !hasPath(r.path))];
