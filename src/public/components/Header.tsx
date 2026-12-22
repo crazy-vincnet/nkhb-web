@@ -52,19 +52,16 @@ const Header: React.FC = () => {
 
     const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 
+    // Mirrors admin 메뉴 관리; only used if the DB returns nothing.
     const baseMenu: MenuItem[] = menuItems.length > 0 ? menuItems : [
         { id: '1', label_ko: 'NKFI 소개', label_en: 'About Us', path: '/about', order: 1, parent_id: null },
-        { id: '2', label_ko: '방송안내', label_en: 'Broadcast', path: '#', order: 2, parent_id: null, children: [
-            { id: '2-1', label_ko: '방송배경', label_en: 'Background', path: '/#background', order: 1, parent_id: '2' },
-            { id: '2-2', label_ko: '방송구성', label_en: 'Program', path: '/#composition', order: 2, parent_id: '2' },
-            { id: '2-3', label_ko: '기대효과', label_en: 'Impact', path: '/#effects', order: 3, parent_id: '2' },
-        ]},
-        { id: '3', label_ko: '방송시간', label_en: 'Schedule', path: '/#schedule', order: 3, parent_id: null },
-        { id: '4', label_ko: '참여·후원', label_en: 'Get Involved', path: '#', order: 4, parent_id: null, children: [
-            { id: '4-1', label_ko: '참여 안내', label_en: 'How to Join', path: '/#guide', order: 1, parent_id: '4' },
-            { id: '4-2', label_ko: '후원하기', label_en: 'Donate', path: '/#support', order: 2, parent_id: '4' },
-        ]},
-        { id: '5', label_ko: '프로그램', label_en: 'Programs', path: '/programs#programs', order: 5, parent_id: null },
+        { id: '2', label_ko: '방송배경', label_en: 'Background', path: '/#background', order: 2, parent_id: null },
+        { id: '3', label_ko: '방송구성', label_en: 'Structure', path: '/#composition', order: 3, parent_id: null },
+        { id: '4', label_ko: '기대효과', label_en: 'Impact', path: '/#effects', order: 4, parent_id: null },
+        { id: '5', label_ko: '참여 안내', label_en: 'Get Involved', path: '/#guide', order: 5, parent_id: null },
+        { id: '6', label_ko: '후원하기', label_en: 'Donate', path: '/#support', order: 6, parent_id: null },
+        { id: '7', label_ko: '방송듣기', label_en: 'Listen', path: '/programs', order: 7, parent_id: null },
+        { id: '8', label_ko: '프로그램', label_en: 'Programs', path: '/programs#programs', order: 8, parent_id: null },
     ];
     // Header shows exactly what admin 메뉴 관리 saves; the list above is only for an empty/unreachable DB.
     const displayMenu = baseMenu;
