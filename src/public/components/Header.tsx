@@ -64,14 +64,10 @@ const Header: React.FC = () => {
             { id: '4-1', label_ko: '참여 안내', label_en: 'How to Join', path: '/#guide', order: 1, parent_id: '4' },
             { id: '4-2', label_ko: '후원하기', label_en: 'Donate', path: '/#support', order: 2, parent_id: '4' },
         ]},
-        { id: '5', label_ko: '프로그램', label_en: 'Programs', path: '/programs', order: 5, parent_id: null },
+        { id: '5', label_ko: '프로그램', label_en: 'Programs', path: '/programs#programs', order: 5, parent_id: null },
     ];
-    // Core pages: always show unless the CMS menu already links them.
-    const requiredItems: MenuItem[] = [
-        { id: 'programs', label_ko: '프로그램', label_en: 'Programs', path: '/programs', order: 98, parent_id: null },
-    ];
-    const hasPath = (path: string) => baseMenu.some(i => i.path === path || i.children?.some(c => c.path === path));
-    const displayMenu = [...baseMenu, ...requiredItems.filter(r => !hasPath(r.path))];
+    // Header shows exactly what admin 메뉴 관리 saves; the list above is only for an empty/unreachable DB.
+    const displayMenu = baseMenu;
 
     return (
         <header>

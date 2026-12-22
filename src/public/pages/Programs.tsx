@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import SEO from '../components/SEO';
 import { useI18n } from '../lib/i18n';
 import { fetchPrograms, searchEpisodes, sortPrograms, programTitle, programThumb, isEnded, type EpisodeHit, type Program, type SortKey } from '../lib/programs';
@@ -27,6 +27,14 @@ const Programs: React.FC = () => {
     const sort = (SORTS.includes(params.get('sort') as SortKey) ? params.get('sort') : 'order') as SortKey;
 
     useEffect(() => { fetchPrograms().then(setPrograms); }, []);
+
+    // Menu "프로그램" links to /programs#programs; "방송듣기" to /programs. Re-run once the grid has loaded so the target exists.
+    const { hash } = useLocation();
+    const loaded = programs !== null;
+    useEffect(() => {
+        if (hash === '#programs') document.getElementById('programs')?.scrollIntoView({ behavior: 'smooth' });
+        else if (!hash) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }, [hash, loaded]);
 
     // Episode search runs server-side (scripts are too big to ship to the client); debounced per keystroke.
     const [hits, setHits] = useState<EpisodeHit[] | null>(null);
@@ -96,7 +104,7 @@ const Programs: React.FC = () => {
             ) : (
                 <>
                     <div className="pg-container">
-                        <h2 className="pg-section-title">{t('프로그램', 'Programs')} <span>{grid.length}</span></h2>
+                        <h2 id="programs" className="pg-section-title">{t('프로그램', 'Programs')} <span>{grid.length}</span></h2>
                         <div className="pg-filters">
                             <div className="pg-chips" role="group" aria-label={t('카테고리', 'Category')}>
                                 {['', ...categories].map(c => (
