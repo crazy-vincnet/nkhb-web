@@ -32,8 +32,18 @@ const Programs: React.FC = () => {
     const { hash } = useLocation();
     const loaded = programs !== null;
     useEffect(() => {
-        if (hash === '#programs') document.getElementById('programs')?.scrollIntoView({ behavior: 'smooth' });
-        else if (!hash) window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (!hash) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+        const target = document.getElementById(hash.slice(1));
+        const above = document.querySelector('.pg-listen');
+        if (!target || !above) return;
+        target.scrollIntoView({ behavior: 'smooth' });
+        // The player above grows after its own fetch (wrapped title, schedule button), pushing the target down
+        // mid-scroll: re-align on each resize for a moment.
+        let initial = true; // observe() fires once right away; skip it so the smooth scroll isn't cut short
+        const ro = new ResizeObserver(() => { if (initial) initial = false; else target.scrollIntoView(); });
+        ro.observe(above);
+        const stop = setTimeout(() => ro.disconnect(), 2000);
+        return () => { clearTimeout(stop); ro.disconnect(); };
     }, [hash, loaded]);
 
     // Episode search runs server-side (scripts are too big to ship to the client); debounced per keystroke.
